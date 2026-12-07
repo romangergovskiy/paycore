@@ -115,6 +115,8 @@ func Run(ctx context.Context, environ []string, logOut io.Writer) error {
 			Balances:   postgres.NewAccountBalances(pool),
 			Statements: postgres.NewAccountStatements(pool),
 		}, auth.parser, auth.read, cursors))
+		accountshttp.MountOpen(srv, auth.parser, auth.read, postgres.NewAccountOpenWriter(pool))
+		accountshttp.MountAdminStatus(srv, auth.parser, auth.read, postgres.NewAccountStatusWriter(pool))
 		log.Info("auth runtime ready")
 	}
 

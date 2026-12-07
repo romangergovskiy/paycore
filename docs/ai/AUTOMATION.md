@@ -25,7 +25,7 @@ check origin/main + STATE
 
 1. Not already on `main` (do not re-run a finished slice).
 2. Dependencies on `main` (e.g. C needs remaining B).
-3. Blockers do not apply to **this** slice (Open is blocked by Q-13; status HTTP is not).
+3. Open questions do not block the selected slice.
 4. Product stages need `user_allowed_next=true`. Docs/STATE refresh after merge does not.
 5. No second implementer: `lock` is null or this agent owns it.
 

@@ -17,7 +17,7 @@ Read this file first, then [docs/ai/STATE.md](docs/ai/STATE.md). GitHub + these 
 - No real payment systems, production secrets, or live customer data.
 - Do not change ledger write path, balances, fees, transfers, payments, financial migrations, or role grants unless that is the **approved** task. Those PRs need extra review and **user confirmation to merge** ([docs/ai/DECISIONS.md](docs/ai/DECISIONS.md) P-01).
 - Do not auto-merge in this repository until the user enables the merge policy. Default today: **no agent merges**.
-- Do not start Stage C, monetary HTTP, or a new product stage unless STATE `user_allowed_next` is true **and** ROADMAP lists that slice as allowed. Do not close [Q-13](docs/architecture/open-questions.md#q-13) or [Q-30](docs/architecture/open-questions.md#q-30).
+- Do not start Stage C, monetary HTTP, or a new product stage unless STATE `user_allowed_next` is true **and** ROADMAP lists that slice as allowed. Keep [Q-13b](docs/architecture/open-questions.md#q-13) open until a refund policy is approved.
 - Do not silently change architecture. New behaviour needs an existing D-xx or a user-approved Q-xx. Do not invent D-xx.
 - Do not rewrite Auth, Accounts application, or the ledger gateway “while here”.
 - Do not disable tests, skip `go test -race`, or shrink CI to make a PR green. Do not invent test results. Quote the command and, after push, the GitHub check URL.

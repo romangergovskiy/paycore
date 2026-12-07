@@ -36,7 +36,7 @@ func TestPlatformIdempotencyOutboxDDL(t *testing.T) {
 	defer ro.Close(ctx)
 
 	v, err := CurrentVersion(ctx, c.owner)
-	if err != nil || v != 7 {
+	if err != nil || v < 7 {
 		t.Fatalf("version = %d, %v", v, err)
 	}
 

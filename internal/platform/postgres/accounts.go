@@ -40,9 +40,9 @@ var _ application.Store = (*Accounts)(nil)
 const insertAccountSQL = `
 INSERT INTO accounts.accounts (
   id, account_number, user_id, merchant_id, account_purpose, currency,
-  status, name, version, closed_at
+  status, name, version, closed_at, open_idempotency_key
 ) VALUES (
-  $1, $2, $3, $4, $5, $6::char(3), $7, NULLIF($8, ''), $9, $10
+  $1, $2, $3, $4, $5, $6::char(3), $7, NULLIF($8, ''), $9, $10, $11
 )`
 
 const selectAccountSQL = `
@@ -90,6 +90,10 @@ INSERT INTO accounts.account_status_history (
 ) VALUES ($1, $2, $3, $4, $5, $6)`
 
 func (a *Accounts) Create(ctx context.Context, acc domain.Account) error {
+	return a.create(ctx, acc, nil)
+}
+
+func (a *Accounts) create(ctx context.Context, acc domain.Account, openKey *string) error {
 	if acc.ID == uuid.Nil {
 		return domain.ErrInvalidAccount
 	}
@@ -104,6 +108,7 @@ func (a *Accounts) Create(ctx context.Context, acc domain.Account) error {
 		acc.Name,
 		acc.Version,
 		acc.ClosedAt,
+		openKey,
 	)
 	if err != nil {
 		return mapAccountSQLError("create", err)

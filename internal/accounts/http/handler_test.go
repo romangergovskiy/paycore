@@ -661,7 +661,7 @@ func TestBadCursorAndLimit(t *testing.T) {
 	}
 }
 
-func TestPostAccountsNotMounted(t *testing.T) {
+func TestCustomerReadMountDoesNotRegisterWrites(t *testing.T) {
 	p := testPrincipal()
 	h, tok := newTestHandler(t, p)
 	rec := serveAccounts(t, h, http.MethodPost, "/api/v1/accounts", bearer(tok))

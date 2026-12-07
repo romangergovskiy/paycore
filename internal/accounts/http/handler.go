@@ -48,7 +48,7 @@ func New(svc application.Service, parser httpserver.AccessParser, sessions https
 }
 
 // Mount registers customer GET /api/v1/accounts routes. CUSTOMER is required.
-// POST /accounts is not mounted (Q-13: account_number format is unset).
+// MountOpen registers the corresponding customer write separately.
 func Mount(s *httpserver.Server, h Handler) {
 	if h.parser == nil || h.sessions == nil || h.cursors == nil {
 		return

@@ -33,9 +33,10 @@
 | Колонка | Тип | Ограничения |
 |---|---|---|
 | id | UUID | PK; `UNIQUE (id, currency)` для составных FK |
-| account_number | TEXT NN | UNIQUE; формат — [Q-13](../architecture/open-questions.md#q-13) |
+| account_number | TEXT NN | UNIQUE; формат новых номеров API — [Q-13a](../architecture/open-questions.md#q-13a) |
 | user_id | UUID | FK → `auth.users` |
 | merchant_id | UUID | FK → `merchants.merchants` |
+| open_idempotency_key | TEXT | Ключ открытия через customer API. Неизменяемый; UNIQUE по паре с `user_id`, если задан |
 | account_purpose | TEXT NN | `MAIN`, `SAVINGS`, `MERCHANT_SETTLEMENT` |
 | currency | CHAR(3) NN | FK → currencies |
 | status | TEXT NN | `ACTIVE`, `BLOCKED`, `CLOSED` ([D-26](../architecture/decisions.md#d-26), [D-28](../architecture/decisions.md#d-28)) |
@@ -316,7 +317,7 @@ PK `(consumer, message_id)`; `received_at`, `processed_at`.
 
 ### `audit_logs`
 
-Append-only: права `SELECT, INSERT` и триггер запрета мутаций. `seq BIGINT GENERATED ALWAYS AS IDENTITY`; актор, действие, ресурс, `before_state`, `after_state`, `ip`, `request_id`, `occurred_at`. Хеш-цепочка — [Q-20](../architecture/open-questions.md#q-20). Отделён от технических логов (ТЗ §2.12).
+Append-only: права `SELECT, INSERT` и триггер запрета мутаций. `seq BIGINT GENERATED ALWAYS AS IDENTITY`; актор, действие, ресурс, `before_state`, `after_state`, `ip`, `request_id`, `occurred_at`. Для смены статуса счёта уникальный ключ по актору, действию и `status_idempotency_key` сохраняется вместе с уже выполненным переходом. Хеш-цепочка — [Q-20](../architecture/open-questions.md#q-20). Отделён от технических логов (ТЗ §2.12).
 
 ## 12. Прочие схемы
 
