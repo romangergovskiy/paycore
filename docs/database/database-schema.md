@@ -215,6 +215,8 @@ PK `(ledger_account_id, snapshot_date)`; `debit_total`, `credit_total`, `balance
 
 ### `transfers`
 
+Этап E использует `migrations/00012_transfers.sql`. Переводы и история доступны приложению на чтение и вставку. Смешанная валюта возвращает сохранённый ответ `422` без строки перевода, поскольку обе ссылки на счета требуют одну валюту.
+
 `id, initiated_by FK, sender_account_id, receiver_account_id (оба FK (…, currency)), amount > 0, currency, fee_amount >= 0, fee_tariff_id, status (COMPLETED, FAILED), failure_code, idempotency_key (UNIQUE с initiated_by), description, created_at, completed_at`. `hold_id` и статусы `ON_HOLD`/`CANCELLED` — после MVP ([D-05](../architecture/decisions.md#d-05)).
 
 ### `transfer_status_history` — append-only. В MVP по одной строке на перевод (создание в финальном статусе).

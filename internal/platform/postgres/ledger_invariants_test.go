@@ -65,7 +65,17 @@ func assertLedgerInvariants(t *testing.T, ctx context.Context, conn *pgx.Conn) {
 		  LEFT JOIN ledger.journal_transactions j
 		    ON j.reference_id = t.id AND j.reference_type = 'SIM_TOPUP' AND j.operation = 'SIM_TOPUP'
 		 GROUP BY t.id
-		HAVING COUNT(j.id) <> CASE t.status WHEN 'COMPLETED' THEN 1 ELSE 0 END`)
+		HAVING COUNT(j.id) <> CASE t.status WHEN 'COMPLETED' THEN 1 ELSE 0 END
+		UNION ALL
+		SELECT 'transfer journal or fee mismatch', t.id FROM transfers.transfers t
+		  LEFT JOIN ledger.journal_transactions j
+		    ON j.reference_id = t.id AND j.reference_type = 'TRANSFER' AND j.operation = 'TRANSFER'
+		  LEFT JOIN ledger.ledger_entries e ON e.journal_transaction_id = j.id
+		  LEFT JOIN ledger.ledger_accounts a ON a.id = e.ledger_account_id
+		 GROUP BY t.id
+		HAVING COUNT(DISTINCT j.id) <> CASE t.status WHEN 'COMPLETED' THEN 1 ELSE 0 END
+		    OR (t.status = 'COMPLETED' AND t.fee_amount IS DISTINCT FROM
+		        COALESCE(SUM(e.amount) FILTER (WHERE a.system_code = 'FEE_INCOME_TRANSFERS' AND e.entry_type = 'CREDIT'), 0))`)
 	if err != nil {
 		t.Fatal(err)
 	}
