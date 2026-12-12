@@ -17,14 +17,14 @@ import (
 	"github.com/romangergovskiy/paycore/internal/platform/config"
 )
 
-func TestTopupDailyLimitArithmetic(t *testing.T) {
+func TestDailyLimitArithmetic(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		amounts := rapid.Int64Range(0, math.MaxInt64)
 		used := amounts.Draw(t, "used")
 		amount := amounts.Draw(t, "amount")
 		limit := amounts.Draw(t, "limit")
 		sum := new(big.Int).Add(big.NewInt(used), big.NewInt(amount))
-		if got, want := exceedsDailyTopup(used, amount, limit), sum.Cmp(big.NewInt(limit)) > 0; got != want {
+		if got, want := exceedsDailyLimit(used, amount, limit), sum.Cmp(big.NewInt(limit)) > 0; got != want {
 			t.Fatalf("daily limit for %d + %d > %d: %v; want %v", used, amount, limit, got, want)
 		}
 	})

@@ -6,19 +6,19 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 
 | Field | Value |
 |---|---|
-| `last_confirmed_main_sha` | `b93ba9855ffa808c2b9fc2279b2fb286d46281a1` |
-| `last_confirmed_main_at` | `2026-12-12T04:55:29Z` (merge of [PR #52](https://github.com/romangergovskiy/paycore/pull/52)) |
-| `current_stage` | D — fees and outgoing limits, pending approval |
+| `last_confirmed_main_sha` | `23f76d4d0a4af80786e699dd2f9ce31b828abff4` |
+| `last_confirmed_main_at` | `2026-12-12T05:11:35Z` (merge of [PR #53](https://github.com/romangergovskiy/paycore/pull/53)) |
+| `current_stage` | D — fees and outgoing limits |
 | `last_completed_stage` | C — simulator ([PR #52](https://github.com/romangergovskiy/paycore/pull/52)) |
-| `open_prs` | [#50](https://github.com/romangergovskiy/paycore/pull/50) automation hardening, at the time of this snapshot |
+| `open_prs` | [#50](https://github.com/romangergovskiy/paycore/pull/50) automation hardening; [#54](https://github.com/romangergovskiy/paycore/pull/54) Stage D fees and outgoing quota |
 | `unfinished_work` | Stage D fee calculation and `DAILY_OUTGOING` |
-| `blockers` | Stage D awaits user authorization |
-| `next_task` | After authorization, implement Stage D per [ROADMAP.md](ROADMAP.md) |
-| `user_allowed_next` | `false` for Stage D |
-| `status` | `idle` |
-| `lock` | `null` |
+| `blockers` | None |
+| `next_task` | Verify the Stage D PR against [ROADMAP.md](ROADMAP.md) |
+| `user_allowed_next` | `true` for Stage D |
+| `status` | `review` |
+| `lock` | branch=`feat/stage-d-fees-limits`, pr=54, retry_count=0, started_at=2026-12-12 |
 | `last_check_date` | `2026-12-12` |
-| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/48933391367 (merge SHA above) |
+| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/48934863361 (merge SHA above) |
 
 ## What is on `main` (code facts)
 
