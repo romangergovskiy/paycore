@@ -24,6 +24,7 @@ import (
 	"github.com/romangergovskiy/paycore/internal/platform/config"
 	"github.com/romangergovskiy/paycore/internal/platform/httpserver"
 	simulatorhttp "github.com/romangergovskiy/paycore/internal/simulator/http"
+	transfershttp "github.com/romangergovskiy/paycore/internal/transfers/http"
 )
 
 // TestAccountsHTTPPostgres drives customer Accounts HTTP through BearerAuth,
@@ -329,6 +330,7 @@ func newAccountsHTTPEnv(t *testing.T, ctx context.Context, pool *pgxpool.Pool) *
 	accountshttp.MountOpen(srv, signer, read, NewAccountOpenWriter(pool))
 	accountshttp.MountAdminStatus(srv, signer, read, NewAccountStatusWriter(pool))
 	simulatorhttp.Mount(srv, signer, read, NewSimulatorTopupWriter(pool))
+	transfershttp.Mount(srv, signer, read, NewTransferWriter(pool), NewTransferReader(pool))
 
 	inner := &authHTTPEnv{
 		t:      t,

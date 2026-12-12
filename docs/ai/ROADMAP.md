@@ -15,8 +15,8 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | **B-GET** customer read API | **Done** | [PR #46](https://github.com/romangergovskiy/paycore/pull/46) MERGED. `GET /api/v1/accounts`… No POST Open. |
 | **B-remainder** | **Done** | [PR #51](https://github.com/romangergovskiy/paycore/pull/51) merged; audit, admin status, and durable account opening. |
 | **C** Simulator `SIM_TOPUP` | **Done** | [PR #52](https://github.com/romangergovskiy/paycore/pull/52) merged; customer RUB top-ups with UTC daily limits and ledger invariant checks. |
-| **D** Fees + `DAILY_OUTGOING` | Not started | After C. |
-| **E** Transfers | Not started | After A–D. Q-16 still open (sync, no cancel). |
+| **D** Fees + `DAILY_OUTGOING` | **Done** | [PR #54](https://github.com/romangergovskiy/paycore/pull/54) merged and main verified. |
+| **E** Transfers | Not started | After A–D. Synchronous MVP per [Q-16](../architecture/open-questions.md#q-16). |
 | **F** Merchants + API keys | Not started | After B. |
 | **G** Checkout / capture / void / expire | Not started | After A, C, D, F. |
 | **H** Refunds | Not started | Q-13b still open. |
@@ -29,9 +29,9 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-From STATE: **D — fees and outgoing limits**, with `user_allowed_next=true`.
+From STATE: **E — transfers**, with `user_allowed_next=true`.
 
-Implement integer fee calculation using HALF_UP basis points and the `DAILY_OUTGOING` UTC limit using the limits tables from Stage C. [Q-12](../architecture/open-questions.md#q-12) records the demo limit.
+Implement own-account and P2P transfers per [D-05](../architecture/decisions.md#d-05), [D-27](../architecture/decisions.md#d-27), and [concurrency §5.1](../database/concurrency.md#51-перевод). Use the existing fees, outgoing limit, ledger gateway and idempotency infrastructure. Proceed in roadmap order after verification on main.
 
 Docs/STATE work is not a product stage.
 
@@ -60,7 +60,7 @@ Only `SIM_TOPUP` credits the customer ([D-15](../architecture/decisions.md)). Or
 | Stage | Need | Spec |
 |---|---|---|
 | D | Integer fee engine HALF_UP bp; L4 `DAILY_OUTGOING`; reuse C’s limit tables | [D-17](../architecture/decisions.md), [D-27](../architecture/decisions.md), [D-24](../architecture/decisions.md) |
-| E | Sync own + P2P transfer; no cancel unless Q-16 overturned | [D-05](../architecture/decisions.md) |
+| E | Sync own-account and P2P transfers | [D-05](../architecture/decisions.md) |
 | F | Merchant settlement account, API key hash+prefix | [D-22](../architecture/decisions.md) |
 | G | Checkout, HOLD_PLACE, one full capture, void/expire; fee at capture | [D-21](../architecture/decisions.md), [D-36](../architecture/decisions.md) |
 | H | Refunds | [D-09](../architecture/decisions.md), [D-10](../architecture/decisions.md), Q-13b |
@@ -78,7 +78,6 @@ Out of path: fraud `REVIEW`, real cards/providers, Kafka/Redis/microservices, re
 | Q | Blocks | Agent action |
 |---|---|---|
 | Q-13b refund to CLOSED | H | Default in money-flows: `ACCOUNT_NOT_ACTIVE` until user says otherwise |
-| Q-16 cancel transfer | E acceptance vs spec | Sync COMPLETED/FAILED until user says otherwise |
 | Q-20 audit hash chain | Hash computation, not `audit_logs` DDL | Columns may exist; do not compute |
 
 Full text: [../architecture/open-questions.md](../architecture/open-questions.md).
