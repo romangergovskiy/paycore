@@ -29,7 +29,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-From STATE: **D — fees and outgoing limits**, pending `user_allowed_next=true`.
+From STATE: **D — fees and outgoing limits**, with `user_allowed_next=true`.
 
 Implement integer fee calculation using HALF_UP basis points and the `DAILY_OUTGOING` UTC limit using the limits tables from Stage C. [Q-12](../architecture/open-questions.md#q-12) records the demo limit.
 

@@ -103,7 +103,7 @@ func TestMigrationsAndRoles(t *testing.T) {
 		t.Fatalf("up: %v", err)
 	}
 	v, err := CurrentVersion(ctx, c.owner)
-	if err != nil || v != 10 {
+	if err != nil || v != 11 {
 		t.Fatalf("version after up = %d, %v", v, err)
 	}
 	assertSchemaInfo(t, ctx, c.app, true)
@@ -118,7 +118,7 @@ func TestMigrationsAndRoles(t *testing.T) {
 			t.Fatalf("up: %v", err)
 		}
 		v2, err := CurrentVersion(ctx, c2.owner)
-		if err != nil || v2 != 10 {
+		if err != nil || v2 != 11 {
 			t.Fatalf("version after up = %d, %v", v2, err)
 		}
 		assertSchemaInfo(t, ctx, c2.app, true)
@@ -305,11 +305,11 @@ func assertFinancialSchemas(t *testing.T, ctx context.Context, dsn string, wantA
 		}
 		found[n] = true
 	}
-	if found["payments"] || found["transfers"] || found["commissions"] {
+	if found["payments"] || found["transfers"] {
 		t.Fatalf("out-of-scope schemas present: %v", found)
 	}
-	if found["limits"] != wantAccountsLedger || found["simulator"] != wantAccountsLedger {
-		t.Fatalf("limits/simulator schema presence mismatch: %v", found)
+	if found["limits"] != wantAccountsLedger || found["simulator"] != wantAccountsLedger || found["commissions"] != wantAccountsLedger {
+		t.Fatalf("limits/simulator/commissions schema presence mismatch: %v", found)
 	}
 	if found["accounts"] != wantAccountsLedger || found["ledger"] != wantAccountsLedger {
 		t.Fatalf("accounts/ledger present=%v want=%v (found %v)", found["accounts"] && found["ledger"], wantAccountsLedger, found)

@@ -15,6 +15,7 @@ import (
 	"github.com/romangergovskiy/paycore/internal/platform/idempotency"
 	"github.com/romangergovskiy/paycore/internal/platform/outbox"
 	"github.com/romangergovskiy/paycore/internal/simulator"
+	"github.com/romangergovskiy/paycore/pkg/money"
 )
 
 func NewSimulatorTopupWriter(db beginner) simulator.WriteTopup {
@@ -79,21 +80,21 @@ func simulateTopup(ctx context.Context, tx pgx.Tx, cmd simulator.Topup, key stri
 	}
 
 	// L4. The counter serializes top-ups for this user across all their accounts.
-	used, err := lockTopupCounter(ctx, tx, cmd, period)
+	counter, err := lockDailyLimit(ctx, tx, cmd.UserID, money.Currency(cmd.Currency), dailySimTopup, daily)
 	if err != nil {
 		return idempotency.Response{}, err
 	}
-	if exceedsDailyTopup(used, cmd.Amount, daily) {
-		return failTopup(ctx, tx, cmd, id, key, "LIMIT_EXCEEDED", "Daily top-up limit exceeded.")
+	if err := counter.Check(cmd.Amount); err != nil {
+		if errors.Is(err, ErrDailyLimitExceeded) {
+			return failTopup(ctx, tx, cmd, id, key, "LIMIT_EXCEEDED", "Daily top-up limit exceeded.")
+		}
+		return idempotency.Response{}, err
 	}
 	if err := postTopup(ctx, tx, cmd, id, period); err != nil {
 		return idempotency.Response{}, err
 	}
 	// L8. This update revisits the already locked L4 row.
-	if _, err := tx.Exec(ctx, `
-		UPDATE limits.limit_counters SET used_amount = used_amount + $4, updated_at = now()
-		WHERE user_id = $1 AND currency = $2 AND period_start = $3 AND limit_type = 'DAILY_SIM_TOPUP'`,
-		cmd.UserID, cmd.Currency, period, cmd.Amount); err != nil {
+	if err := counter.Consume(ctx, cmd.Amount); err != nil {
 		return idempotency.Response{}, err
 	}
 	if err := insertTopup(ctx, tx, cmd, id, key, nil); err != nil {
@@ -133,25 +134,6 @@ func topupLimits(ctx context.Context, tx pgx.Tx, currency string) (int64, int64,
 		return 0, 0, fmt.Errorf("simulator: missing active top-up limits for %s", currency)
 	}
 	return *single, *daily, nil
-}
-
-func exceedsDailyTopup(used, amount, daily int64) bool {
-	return used > daily || amount > daily-used
-}
-
-func lockTopupCounter(ctx context.Context, tx pgx.Tx, cmd simulator.Topup, period time.Time) (int64, error) {
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO limits.limit_counters (user_id, currency, limit_type, period_start)
-		VALUES ($1, $2, 'DAILY_SIM_TOPUP', $3) ON CONFLICT DO NOTHING`,
-		cmd.UserID, cmd.Currency, period); err != nil {
-		return 0, err
-	}
-	var used int64
-	err := tx.QueryRow(ctx, `
-		SELECT used_amount FROM limits.limit_counters
-		WHERE user_id = $1 AND currency = $2 AND period_start = $3 AND limit_type = 'DAILY_SIM_TOPUP' FOR UPDATE`,
-		cmd.UserID, cmd.Currency, period).Scan(&used)
-	return used, err
 }
 
 func postTopup(ctx context.Context, tx pgx.Tx, cmd simulator.Topup, id uuid.UUID, period time.Time) error {
