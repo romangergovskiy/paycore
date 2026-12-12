@@ -10,13 +10,13 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `last_confirmed_main_at` | `2026-12-12T05:11:35Z` (merge of [PR #53](https://github.com/romangergovskiy/paycore/pull/53)) |
 | `current_stage` | D — fees and outgoing limits |
 | `last_completed_stage` | C — simulator ([PR #52](https://github.com/romangergovskiy/paycore/pull/52)) |
-| `open_prs` | [#50](https://github.com/romangergovskiy/paycore/pull/50) automation hardening, at the time of this snapshot |
+| `open_prs` | [#50](https://github.com/romangergovskiy/paycore/pull/50) automation hardening; [#54](https://github.com/romangergovskiy/paycore/pull/54) Stage D fees and outgoing quota |
 | `unfinished_work` | Stage D fee calculation and `DAILY_OUTGOING` |
 | `blockers` | None |
 | `next_task` | Verify the Stage D PR against [ROADMAP.md](ROADMAP.md) |
 | `user_allowed_next` | `true` for Stage D |
 | `status` | `review` |
-| `lock` | branch=`feat/stage-d-fees-limits`, retry_count=0, started_at=2026-12-12 |
+| `lock` | branch=`feat/stage-d-fees-limits`, pr=54, retry_count=0, started_at=2026-12-12 |
 | `last_check_date` | `2026-12-12` |
 | `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/48934863361 (merge SHA above) |
 
