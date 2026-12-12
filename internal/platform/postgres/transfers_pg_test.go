@@ -186,6 +186,18 @@ func TestTransfersHTTPPostgres(t *testing.T) {
 	if used != 800_000 || journals != 2 || history != 3 || events != 2 {
 		t.Fatalf("effects: used=%d journals=%d history=%d events=%d", used, journals, history, events)
 	}
+	for _, statement := range []string{
+		"UPDATE transfers.transfer_status_history SET created_at = now()",
+		"DELETE FROM transfers.transfer_status_history",
+		"TRUNCATE transfers.transfer_status_history",
+		"UPDATE transfers.transfers SET idempotency_key = 'different'",
+		"TRUNCATE transfers.transfers, transfers.transfer_status_history",
+	} {
+		if _, err := owner.Exec(ctx, statement); sqlState(err) != "P0001" {
+			t.Fatalf("history guard for %q: %v", statement, err)
+		}
+	}
+
 	// Opposite directions contend for the same two balance rows.
 	go func() { done <- outcome{"there", post(sender, receiver, 1_000, aliceToken, "there")} }()
 	go func() { done <- outcome{"back", post(receiver, sender, 1_000, bobToken, "back")} }()

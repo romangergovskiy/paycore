@@ -16,7 +16,7 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `next_task` | Verify Stage E against the roadmap and main checks |
 | `user_allowed_next` | `true` for Stage E |
 | `status` | `review` |
-| `lock` | branch=`feat/stage-e-transfers`, pr=55, retry_count=0, started_at=2026-12-13 |
+| `lock` | branch=`feat/stage-e-transfers`, pr=55, retry_count=1, started_at=2026-12-13 |
 | `last_check_date` | `2026-12-13` |
 | `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/48935826581 (merge SHA above) |
 
