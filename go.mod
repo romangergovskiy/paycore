@@ -10,6 +10,7 @@ require (
 	github.com/testcontainers/testcontainers-go v0.35.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.35.0
 	golang.org/x/crypto v0.31.0
+	pgregory.net/rapid v1.2.0
 )
 
 require (

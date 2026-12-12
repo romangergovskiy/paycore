@@ -39,13 +39,14 @@ const (
 )
 
 type Config struct {
-	Env             Env
-	HTTP            HTTP
-	Log             Log
-	Postgres        Postgres
-	Auth            Auth
-	Accounts        Accounts
-	ShutdownTimeout time.Duration
+	Env              Env
+	HTTP             HTTP
+	Log              Log
+	Postgres         Postgres
+	Auth             Auth
+	Accounts         Accounts
+	SimulatorEnabled bool
+	ShutdownTimeout  time.Duration
 }
 
 // Auth holds Identity/Auth runtime settings. Issuer and token TTLs are
@@ -93,6 +94,7 @@ type Log struct {
 }
 
 const (
+	varSimulatorEnabled     = prefix + "SIMULATOR_ENABLED"
 	varEnv                  = prefix + "ENV"
 	varHTTPAddr             = prefix + "HTTP_ADDR"
 	varHTTPReadHeader       = prefix + "HTTP_READ_HEADER_TIMEOUT"
@@ -128,7 +130,7 @@ var known = []string{
 	varHTTPRequest, varHTTPMaxBodyBytes, varShutdownTimeout, varLogLevel, varLogFormat,
 	varPostgresDSN, varPostgresMigrate, varPostgresAdmin, varPostgresReadonly,
 	varPostgresMaxConns, varPostgresMinConns, varPostgresLifetime, varPostgresIdle,
-	varPostgresLock, varPostgresStmt, varAuthJWTSecret, varAccountsCursorSecret,
+	varPostgresLock, varPostgresStmt, varAuthJWTSecret, varAccountsCursorSecret, varSimulatorEnabled,
 }
 
 // Load builds a Config from environ, given in the os.Environ "KEY=value" form.
@@ -141,7 +143,8 @@ func Load(environ []string) (Config, error) {
 
 	p := parser{vars: vars}
 	cfg := Config{
-		Env: Env(p.str(varEnv, string(EnvLocal))),
+		Env:              Env(p.str(varEnv, string(EnvLocal))),
+		SimulatorEnabled: p.boolean(varSimulatorEnabled),
 		HTTP: HTTP{
 			Addr:              p.str(varHTTPAddr, ":8080"),
 			ReadHeaderTimeout: p.duration(varHTTPReadHeader, 5*time.Second),
@@ -312,4 +315,16 @@ func (p *parser) level(name string, def slog.Level) slog.Level {
 		return def
 	}
 	return l
+}
+
+func (p *parser) boolean(name string) bool {
+	switch p.str(name, "false") {
+	case "false":
+		return false
+	case "true":
+		return true
+	default:
+		p.fail(name, "must be true or false")
+		return false
+	}
 }

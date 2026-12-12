@@ -13,7 +13,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | Identity/Auth HTTP, bootstrap ADMIN, identity Admin API | **Done** on `main` | Live `/api/v1/auth/*`, `/api/v1/admin/users*`. `identity-auth.md` header still lags. |
 | **A** HTTP idempotency + outbox/inbox | **Done** | [PR #45](https://github.com/romangergovskiy/paycore/pull/45) MERGED. `migrations/00007_*`, `internal/platform/{idempotency,outbox,inbox}`. `cmd/worker` is still **J**. |
 | **B-GET** customer read API | **Done** | [PR #46](https://github.com/romangergovskiy/paycore/pull/46) MERGED. `GET /api/v1/accounts`… No POST Open. |
-| **B-remainder** | **Not done** | `audit.audit_logs`; Block/Unblock/Close HTTP; durable Open UNIQUE; Admin accounts HTTP. Open decisions are recorded in [Q-13a](../architecture/open-questions.md#q-13a) and [Q-30](../architecture/open-questions.md#q-30). |
+| **B-remainder** | **Done** | [PR #51](https://github.com/romangergovskiy/paycore/pull/51) merged; audit, admin status, and durable account opening. |
 | **C** Simulator `SIM_TOPUP` | **Not started** | First monetary HTTP. Needs remaining B (an account to credit) + L4 `DAILY_SIM_TOPUP`. Rapid starts here. |
 | **D** Fees + `DAILY_OUTGOING` | Not started | After C. |
 | **E** Transfers | Not started | After A–D. Q-16 still open (sync, no cancel). |
@@ -29,11 +29,9 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-From STATE: **B-remainder**, only after `user_allowed_next=true`.
+From STATE: **C — simulator**, with `user_allowed_next=true`.
 
-1. Add `audit.audit_logs` (append-only, [database-schema.md §11](../database/database-schema.md)) and Block/Unblock/Close HTTP with L1→L3→(Close L5)→L8 including audit + outbox in one Tx ([concurrency.md §5.7](../database/concurrency.md)).
-2. Add `POST /api/v1/accounts` with the decided number format and RUB policy.
-3. **Forbidden now:** Stage C and any monetary HTTP.
+Implement customer test top-ups using the daily UTC counter, the single-operation limit, the existing ledger gateway, and integration tests that assert ledger invariants. Values are recorded in [Q-12](../architecture/open-questions.md#q-12). The outgoing limit starts in Stage D.
 
 Docs/STATE work is not a product stage.
 
@@ -45,17 +43,17 @@ Pointers, not a rewrite of [concurrency.md](../database/concurrency.md) or [deci
 
 HTTP key + effect + outbox in one Tx ([D-07](../architecture/decisions.md), [D-23](../architecture/decisions.md)). Relay: `seq` order **inside** one `aggregate_id`; no order across aggregates. No Kafka. No `cmd/worker`. Tests used a fictitious non-ledger UNIQUE. **DEAD vs later seq** was implemented conservatively (do not skip DEAD); not a new ADR.
 
-### B — remainder
+### B — done
 
-Customer Accounts HTTP ([D-42](../architecture/decisions.md) ownership). GET is on `main`. Still needed:
+Customer Accounts HTTP ([D-42](../architecture/decisions.md) ownership). GET and writes are on `main`:
 
 - Open: HTTP key (A) **and** durable business UNIQUE (owner + open key). Use a separate immutable key scoped to `user_id` so number allocation is independent of request replay.
 - Status writes: [concurrency.md §5.7](../database/concurrency.md) + `audit.audit_logs` in the same Tx. Hash chain is [Q-20](../architecture/open-questions.md#q-20) (do not compute).
 - Do not invent Open/Statement use cases; they exist in application.
 
-### C — not started (first money)
+### C — simulator (first money)
 
-Only `SIM_TOPUP` credits the customer ([D-15](../architecture/decisions.md)). Order L1→L3→L4 (`DAILY_SIM_TOPUP` counter only)→L5→`post_journal`→L8. `MAX_SINGLE_OPERATION` is an amount check **without** `limit_counters` / L4 ([D-24](../architecture/decisions.md)). Add `pgregory.net/rapid` and `assertLedgerInvariants`. [Q-12](../architecture/open-questions.md#q-12) for seed numbers (tests may use 100 000 ₽/day until answered). **No C without daily L4.**
+Only `SIM_TOPUP` credits the customer ([D-15](../architecture/decisions.md)). Order L1→L3→L4 (`DAILY_SIM_TOPUP` counter only)→L5→`post_journal`→L8. `MAX_SINGLE_OPERATION` is an amount check **without** `limit_counters` / L4 ([D-24](../architecture/decisions.md)). Add `pgregory.net/rapid` and `assertLedgerInvariants`. [Q-12](../architecture/open-questions.md#q-12) sets the demo rules. **No C without daily L4.**
 
 ### D then E–N (short)
 
@@ -79,7 +77,6 @@ Out of path: fraud `REVIEW`, real cards/providers, Kafka/Redis/microservices, re
 
 | Q | Blocks | Agent action |
 |---|---|---|
-| Q-12 limit amounts | C/D seed acceptance | Tests may use 100 000 ₽/day; do not freeze in docs as ADR |
 | Q-13b refund to CLOSED | H | Default in money-flows: `ACCOUNT_NOT_ACTIVE` until user says otherwise |
 | Q-16 cancel transfer | E acceptance vs spec | Sync COMPLETED/FAILED until user says otherwise |
 | Q-20 audit hash chain | Hash computation, not `audit_logs` DDL | Columns may exist; do not compute |
