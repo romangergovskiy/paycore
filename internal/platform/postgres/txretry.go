@@ -59,6 +59,8 @@ func RetryTx(ctx context.Context, db beginner, fn func(context.Context, pgx.Tx) 
 				return mapLockTimeout(last)
 			}
 			lockTries++
+		case "57014":
+			return apperror.Wrap(last, apperror.KindUnavailable, apperror.CodeRequestTimeout, "Database operation timed out. Retry later.")
 		default:
 			return last
 		}

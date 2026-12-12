@@ -38,7 +38,7 @@ Branches `feat/`, `fix/`, `docs/` only. No `cursor/` prefix, no Cursor trailers 
 
 ## P-07 — Product stages need explicit allow
 
-`user_allowed_next` defaults to `false`. After a product-stage merge, set it back to `false`. Docs/STATE maintenance is not a product stage. Do not start Stage C or Open HTTP while Q-13 / Q-30 remain open.
+`user_allowed_next` defaults to `false`. After a product-stage merge, set it back to `false`. Docs/STATE maintenance is not a product stage. Stage C requires merged Stage B, green checks on main, and approval for Stage C. Apply the approved Q-13a and Q-30 decisions to customer account opening.
 
 ## P-08 — Independent review ≠ CI
 

@@ -242,7 +242,7 @@ PK `(bucket, counter_key, window_start)`; `count INT NN CHECK >= 0`; `updated_at
 
 ### 7.9. Аудит
 
-Проектный `audit.audit_logs` **ещё не создан** (миграций схемы `audit` нет). События `user.registered`, `user.login_succeeded` (без пароля и токенов), `user.login_failed` (без различия «нет такого email» в payload), `session.revoked`, `role.granted`, `role.revoked` остаются на будущий модуль audit. Хеш-цепочка — [Q-20](open-questions.md#q-20). Смена статуса пользователя в 3.25 пишется в §7.10, не в audit ([D-43](decisions.md#d-43)).
+Проектный `audit.audit_logs` создан в этапе B для изменений статуса счетов. Auth пока не пишет в эту таблицу. События `user.registered`, `user.login_succeeded` (без пароля и токенов), `user.login_failed` (без различия «нет такого email» в payload), `session.revoked`, `role.granted`, `role.revoked` остаются на будущий модуль audit. Хеш-цепочка — [Q-20](open-questions.md#q-20). Смена статуса пользователя в 3.25 пишется в §7.10, не в audit ([D-43](decisions.md#d-43)).
 
 ### 7.10. `auth.user_status_history`
 

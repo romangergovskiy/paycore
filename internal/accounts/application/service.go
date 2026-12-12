@@ -90,11 +90,12 @@ type StatementReader interface {
 }
 
 type Service struct {
-	Store      Store
-	Opener     ledger.AccountOpener
-	Locker     ledger.BalanceLocker
-	Balances   BalanceReader
-	Statements StatementReader
+	Store           Store
+	Opener          ledger.AccountOpener
+	Locker          ledger.BalanceLocker
+	Balances        BalanceReader
+	Statements      StatementReader
+	OnStatusChanged func(context.Context, domain.StatusHistory, domain.Account) error
 }
 
 type Opened struct {
@@ -366,15 +367,21 @@ func (s Service) changeStatus(ctx context.Context, cmd domain.StatusCommand, to 
 	if err != nil {
 		return zero, err
 	}
-	if err := s.Store.AppendHistory(ctx, domain.StatusHistory{
+	history := domain.StatusHistory{
 		ID:        hid,
 		AccountID: acc.ID,
 		From:      from,
 		To:        to,
 		Reason:    cmd.Reason,
 		ChangedBy: cmd.ChangedBy,
-	}); err != nil {
+	}
+	if err := s.Store.AppendHistory(ctx, history); err != nil {
 		return zero, err
+	}
+	if s.OnStatusChanged != nil {
+		if err := s.OnStatusChanged(ctx, history, acc); err != nil {
+			return zero, err
+		}
 	}
 	return acc, nil
 }

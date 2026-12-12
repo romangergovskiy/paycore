@@ -47,7 +47,7 @@ type Account struct {
 
 // OpenCommand is the input of opening a business account.
 // Status is not a field: Open always creates ACTIVE.
-// Account number format is Q-13 (unset); the caller supplies a non-empty number.
+// The caller supplies a non-empty number. Customer HTTP uses the Q-13a format.
 // Reason and ChangedBy are required (uuid.Nil is missing); they are stored
 // as-is on opening history and are not generated or replaced.
 type OpenCommand struct {

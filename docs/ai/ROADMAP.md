@@ -2,7 +2,7 @@
 
 GitHub-only agents: use **this file** plus [STATE.md](STATE.md) to pick the next **allowed** task. Product detail is in existing ADRs and schema, not a second copy of the spec.
 
-Do not invent stages. Order is A→N. Do not start C while remaining B (especially Open) is incomplete. Do not close Q-13 / Q-30 here.
+Do not invent stages. Order is A→N. Start C only after Stage B lands and its main-branch checks pass. Keep Q-13b open for refund policy.
 
 Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do not trust a stale “next = A” note from 2026-11-14 audits.
 
@@ -13,7 +13,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | Identity/Auth HTTP, bootstrap ADMIN, identity Admin API | **Done** on `main` | Live `/api/v1/auth/*`, `/api/v1/admin/users*`. `identity-auth.md` header still lags. |
 | **A** HTTP idempotency + outbox/inbox | **Done** | [PR #45](https://github.com/romangergovskiy/paycore/pull/45) MERGED. `migrations/00007_*`, `internal/platform/{idempotency,outbox,inbox}`. `cmd/worker` is still **J**. |
 | **B-GET** customer read API | **Done** | [PR #46](https://github.com/romangergovskiy/paycore/pull/46) MERGED. `GET /api/v1/accounts`… No POST Open. |
-| **B-remainder** | **Not done** | `audit.audit_logs`; Block/Unblock/Close HTTP; durable Open UNIQUE; Admin accounts HTTP. **Open blocked by [Q-13](../architecture/open-questions.md#q-13)** (and [Q-30](../architecture/open-questions.md#q-30) for currency policy). |
+| **B-remainder** | **Not done** | `audit.audit_logs`; Block/Unblock/Close HTTP; durable Open UNIQUE; Admin accounts HTTP. Open decisions are recorded in [Q-13a](../architecture/open-questions.md#q-13a) and [Q-30](../architecture/open-questions.md#q-30). |
 | **C** Simulator `SIM_TOPUP` | **Not started** | First monetary HTTP. Needs remaining B (an account to credit) + L4 `DAILY_SIM_TOPUP`. Rapid starts here. |
 | **D** Fees + `DAILY_OUTGOING` | Not started | After C. |
 | **E** Transfers | Not started | After A–D. Q-16 still open (sync, no cancel). |
@@ -31,8 +31,8 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 From STATE: **B-remainder**, only after `user_allowed_next=true`.
 
-1. **Unblocked by Q-13:** min `audit.audit_logs` (append-only, [database-schema.md §11](../database/database-schema.md)) and Block/Unblock/Close HTTP with L1→L3→(Close L5)→L8 including audit + outbox in one Tx ([concurrency.md §5.7](../database/concurrency.md)).
-2. **Blocked:** `POST /api/v1/accounts` Open until the user answers Q-13 (number format) and Q-30 (RUB-only confirmation). Do not invent a number format.
+1. Add `audit.audit_logs` (append-only, [database-schema.md §11](../database/database-schema.md)) and Block/Unblock/Close HTTP with L1→L3→(Close L5)→L8 including audit + outbox in one Tx ([concurrency.md §5.7](../database/concurrency.md)).
+2. Add `POST /api/v1/accounts` with the decided number format and RUB policy.
 3. **Forbidden now:** Stage C and any monetary HTTP.
 
 Docs/STATE work is not a product stage.
@@ -49,7 +49,7 @@ HTTP key + effect + outbox in one Tx ([D-07](../architecture/decisions.md), [D-2
 
 Customer Accounts HTTP ([D-42](../architecture/decisions.md) ownership). GET is on `main`. Still needed:
 
-- Open: HTTP key (A) **and** durable business UNIQUE (owner + open key). Schema today has no Open-key column; `UNIQUE(account_number)` is not that barrier if the number is regenerated ([Q-13](../architecture/open-questions.md#q-13)).
+- Open: HTTP key (A) **and** durable business UNIQUE (owner + open key). Use a separate immutable key scoped to `user_id` so number allocation is independent of request replay.
 - Status writes: [concurrency.md §5.7](../database/concurrency.md) + `audit.audit_logs` in the same Tx. Hash chain is [Q-20](../architecture/open-questions.md#q-20) (do not compute).
 - Do not invent Open/Statement use cases; they exist in application.
 
@@ -79,8 +79,6 @@ Out of path: fraud `REVIEW`, real cards/providers, Kafka/Redis/microservices, re
 
 | Q | Blocks | Agent action |
 |---|---|---|
-| Q-13a account_number format | Open HTTP | Stop; do not invent |
-| Q-30 confirm RUB-only vs spec | Open currency policy | Stop; D-30 exists, confirmation does not |
 | Q-12 limit amounts | C/D seed acceptance | Tests may use 100 000 ₽/day; do not freeze in docs as ADR |
 | Q-13b refund to CLOSED | H | Default in money-flows: `ACCOUNT_NOT_ACTIVE` until user says otherwise |
 | Q-16 cancel transfer | E acceptance vs spec | Sync COMPLETED/FAILED until user says otherwise |

@@ -439,7 +439,7 @@ func TestAuthDDL(t *testing.T) {
 		if err := Bootstrap(ctx, c2.admin, c2.owner, c2.app, c2.readonly); err != nil {
 			t.Fatalf("bootstrap: %v", err)
 		}
-		if err := Up(ctx, c2.owner); err != nil {
+		if err := UpTo(ctx, c2.owner, 7); err != nil {
 			t.Fatalf("up: %v", err)
 		}
 		conn := mustConnect(t, ctx, c2.owner)
@@ -473,7 +473,7 @@ func TestAuthDDL(t *testing.T) {
 		if err := Bootstrap(ctx, c2.admin, c2.owner, c2.app, c2.readonly); err != nil {
 			t.Fatalf("bootstrap: %v", err)
 		}
-		if err := Up(ctx, c2.owner); err != nil {
+		if err := UpTo(ctx, c2.owner, 7); err != nil {
 			t.Fatalf("up: %v", err)
 		}
 		if err := Down(ctx, c2.owner); err != nil {
@@ -525,7 +525,7 @@ func TestAuthDDL(t *testing.T) {
 		if err := Bootstrap(ctx, c2.admin, c2.owner, c2.app, c2.readonly); err != nil {
 			t.Fatalf("bootstrap: %v", err)
 		}
-		if err := Up(ctx, c2.owner); err != nil {
+		if err := UpTo(ctx, c2.owner, 7); err != nil {
 			t.Fatalf("up: %v", err)
 		}
 		conn := mustConnect(t, ctx, c2.owner)

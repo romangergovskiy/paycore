@@ -246,13 +246,6 @@ func TestAccountsHTTPPostgres(t *testing.T) {
 		assertAuthError(t, unknown, http.StatusNotFound, domain.CodeAccountNotFound)
 	})
 
-	t.Run("post accounts not implemented", func(t *testing.T) {
-		env.t = t
-		a := registerLogin(t, "acc-post")
-		rec := env.do(http.MethodPost, "/api/v1/accounts", `{"account_number":"PC-FAKE"}`, authz(a), nextTestIP())
-		assertAuthError(t, rec, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED")
-	})
-
 	t.Run("statement after seeded topup does not write", func(t *testing.T) {
 		env.t = t
 		a := registerLogin(t, "acc-stmt")
@@ -331,6 +324,9 @@ func newAccountsHTTPEnv(t *testing.T, ctx context.Context, pool *pgxpool.Pool) *
 		Balances:   NewAccountBalances(pool),
 		Statements: NewAccountStatements(pool),
 	}, signer, read, cursors))
+
+	accountshttp.MountOpen(srv, signer, read, NewAccountOpenWriter(pool))
+	accountshttp.MountAdminStatus(srv, signer, read, NewAccountStatusWriter(pool))
 
 	inner := &authHTTPEnv{
 		t:      t,

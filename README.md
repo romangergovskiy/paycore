@@ -2,7 +2,7 @@
 
 Демонстрационная платёжная инфраструктура с double-entry ledger: Go, PostgreSQL, модульный монолит. Деньги виртуальные, соответствие PCI DSS и банковским требованиям не заявляется.
 
-Статус: **этап B (чтение счетов)**. Identity/Auth HTTP, bootstrap ADMIN, Admin API пользователей, HTTP-идемпотентность и outbox/inbox есть. Клиент читает свои счета (`GET /api/v1/accounts…`) под Bearer + роль CUSTOMER. `POST /api/v1/accounts` нет: формат `account_number` — открытый [Q-13](docs/architecture/open-questions.md#q-13). Payments, Transfers, `cmd/worker` и webhooks ещё нет.
+Статус: **этап B (API счетов)**. Identity/Auth HTTP, bootstrap ADMIN, Admin API пользователей, HTTP-идемпотентность и outbox/inbox есть. Клиент открывает и читает свои счета под Bearer с ролью CUSTOMER. Администратор может блокировать, разблокировать и закрывать счета. Payments, Transfers, `cmd/worker` и webhooks ещё нет.
 
 ## Документация
 
@@ -37,12 +37,18 @@ make migrate-status
 | `GET /readyz` | Готов принимать трафик; `503` при остановке или если БД недоступна |
 | `POST /api/v1/auth/register\|login\|refresh\|logout` | Identity/Auth |
 | `GET /api/v1/auth/me`, `GET /api/v1/auth/sessions` | Self-service |
+| `POST /api/v1/accounts` | Открыть свой счёт (Bearer, CUSTOMER) |
 | `GET /api/v1/accounts` | Список своих счетов (Bearer, CUSTOMER) |
 | `GET /api/v1/accounts/{id}` | Свой счёт |
 | `GET /api/v1/accounts/{id}/balance` | Баланс (int64 минорные единицы) |
 | `GET /api/v1/accounts/{id}/statement` | Выписка (keyset, AES-256-GCM opaque `cursor`) |
+| `POST /api/v1/admin/accounts/{id}/block` | Заблокировать активный счёт (Bearer, ADMIN) |
+| `POST /api/v1/admin/accounts/{id}/unblock` | Разблокировать счёт (Bearer, ADMIN) |
+| `POST /api/v1/admin/accounts/{id}/close` | Закрыть счёт с нулевым доступным и зарезервированным остатком (Bearer, ADMIN) |
 
-Остальной Accounts HTTP (`POST /api/v1/accounts`, Block/Unblock/Close, Admin accounts) не в этом этапе. Открытие счёта через API блокируется [Q-13](docs/architecture/open-questions.md#q-13): формат `account_number` не решён, генерация номера не добавлена.
+Для изменения статуса передайте заголовок `Idempotency-Key` и JSON `{"reason":"причина изменения"}`. Повтор с тем же ключом и запросом возвращает сохранённый результат. После истечения окна повтор успешного действия отклоняется с `409`. Изменение счёта, история, аудит и событие outbox записываются вместе.
+
+Для открытия счёта передайте свой `Idempotency-Key` и JSON `{"purpose":"MAIN","currency":"RUB","name":"Основной"}`. Доступны `MAIN` и `SAVINGS`, имя необязательно. API возвращает `201` и номер с префиксом `PC`. Ключ привязан к владельцу: после удаления сохранённого ответа повтор получит `409` вместо создания второго счёта. [Формат номера](docs/architecture/open-questions.md#q-13a) · [Валюта MVP](docs/architecture/open-questions.md#q-30)
 
 Коды выхода: `0` — штатная остановка (SIGINT/SIGTERM), `1` — ошибка работы, `2` — неверная конфигурация.
 
@@ -53,7 +59,7 @@ cmd/api/                  HTTP API
 cmd/migrate/              bootstrap ролей и Goose
 internal/app/             сборка зависимостей и жизненный цикл
 pkg/money/                суммы в минорных единицах (int64 + валюта, без float)
-internal/accounts/        домен, use case, Unit of Work и customer HTTP счетов (domain/application без pgx/HTTP)
+internal/accounts/        домен, use case, Unit of Work и HTTP счетов (domain/application без pgx/HTTP)
 internal/ledger/          доменный контракт Poster, Validate, Open/Lock (без pgx/HTTP)
 internal/platform/
   config/                 PAYCORE_* из окружения

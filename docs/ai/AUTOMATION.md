@@ -25,7 +25,7 @@ check origin/main + STATE
 
 1. Not already on `main` (do not re-run a finished slice).
 2. Dependencies on `main` (e.g. C needs remaining B).
-3. Blockers do not apply to **this** slice (Open is blocked by Q-13; status HTTP is not).
+3. Open questions do not block the selected slice.
 4. Product stages need `user_allowed_next=true`. Docs/STATE refresh after merge does not.
 5. No second implementer: `lock` is null or this agent owns it.
 
@@ -116,5 +116,5 @@ Until branch protection exists (today: **off**), auto-merge is unsafe even for d
 4. Cloud VM vs MacBook self-hosted worker.
 5. Branch protection + required `check` before any auto-merge.
 6. Flip `user_allowed_next` when a product slice is approved.
-7. Confirm Q-13 / Q-30 before Open HTTP; Q-12 before Stage C seeds.
+7. Use Q-13a and Q-30 for Open HTTP. Confirm Q-12 before Stage C seeds.
 8. Actually enable Automations later — these markdown files do not create them.
