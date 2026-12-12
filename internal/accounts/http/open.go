@@ -43,17 +43,12 @@ func openHandler(open application.WriteOpen) http.HandlerFunc {
 			writeAccountMutationError(w, r, err)
 			return
 		}
-		body, err := decodeAccountBody[openBody](r.Body)
+		body, canonical, err := decodeAccountBody[openBody](r.Body, "currency", "name", "purpose")
 		if err != nil {
 			writeError(w, r, err)
 			return
 		}
 		if err := validateOpenBody(body); err != nil {
-			writeError(w, r, err)
-			return
-		}
-		canonical, err := json.Marshal(body)
-		if err != nil {
 			writeError(w, r, err)
 			return
 		}

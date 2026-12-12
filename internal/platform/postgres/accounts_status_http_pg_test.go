@@ -72,6 +72,14 @@ func TestAccountStatusHTTPPostgres(t *testing.T) {
 
 	assertAuthError(t, post(id, "block", "block", adminAuth, `{"reason":"bad\u0000reason"}`), http.StatusBadRequest, "INVALID_REQUEST")
 
+	for _, body := range []string{
+		`{"Reason":"other","reason":"reviewed"}`,
+		`{"reason":"reviewed","Reason":"other"}`,
+		`{"reason":"reviewed","reason":"other"}`,
+	} {
+		assertAuthError(t, post(id, "block", "block", adminAuth, body), http.StatusBadRequest, "INVALID_REQUEST")
+	}
+
 	blocked := post(id, "block", "block", adminAuth, reason)
 	if blocked.Code != http.StatusOK || decodeAccount(t, blocked.Body).Status != "BLOCKED" {
 		t.Fatalf("block = %d %s", blocked.Code, blocked.Body)

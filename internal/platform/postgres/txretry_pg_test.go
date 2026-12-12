@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/google/uuid"
@@ -11,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/romangergovskiy/paycore/internal/platform/apperror"
+	"github.com/romangergovskiy/paycore/internal/platform/httpserver"
 	"github.com/romangergovskiy/paycore/internal/platform/idempotency"
 )
 
@@ -91,6 +94,24 @@ func TestRetryTxSQLSTATEPostgres(t *testing.T) {
 		if n != 1 {
 			t.Fatalf("retried arbitrary error: attempts = %d", n)
 		}
+	})
+
+	t.Run("statement timeout yields HTTP 503 without retry", func(t *testing.T) {
+		attempts := 0
+		err := RetryTx(ctx, app, func(ctx context.Context, tx pgx.Tx) error {
+			attempts++
+			if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = '50ms'"); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, "SELECT pg_sleep(1)")
+			return err
+		})
+		if attempts != 1 || sqlState(err) != "57014" {
+			t.Fatalf("attempts = %d, error = %v; want one attempt and SQLSTATE 57014", attempts, err)
+		}
+		rec := httptest.NewRecorder()
+		httpserver.WriteError(rec, httptest.NewRequest(http.MethodPost, "/", nil), err)
+		assertAuthError(t, rec, http.StatusServiceUnavailable, apperror.CodeRequestTimeout)
 	})
 
 	t.Run("injected 55P03 is not REQUEST_IN_PROGRESS", func(t *testing.T) {

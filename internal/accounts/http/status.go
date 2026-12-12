@@ -1,11 +1,13 @@
 package accountshttp
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -52,7 +54,7 @@ func statusHandler(write application.WriteStatus, target domain.Status) http.Han
 			return
 		}
 
-		body, err := decodeAccountBody[statusBody](r.Body)
+		body, canonical, err := decodeAccountBody[statusBody](r.Body, "reason")
 		if err != nil {
 			writeError(w, r, err)
 			return
@@ -63,11 +65,6 @@ func statusHandler(write application.WriteStatus, target domain.Status) http.Han
 		}
 		cmd := domain.StatusCommand{ID: id, Reason: body.Reason, ChangedBy: p.UserID}
 		if err := domain.ValidateStatusCommand(cmd); err != nil {
-			writeError(w, r, err)
-			return
-		}
-		canonical, err := json.Marshal(body)
-		if err != nil {
 			writeError(w, r, err)
 			return
 		}
@@ -95,24 +92,62 @@ func statusHandler(write application.WriteStatus, target domain.Status) http.Han
 	}
 }
 
-func decodeAccountBody[T any](r io.Reader) (T, error) {
-	var zero T
-	d := json.NewDecoder(r)
-	d.DisallowUnknownFields()
-	var body *T
-	err := d.Decode(&body)
-	if err == nil && body != nil {
-		var extra json.RawMessage
-		err = d.Decode(&extra)
-		if err == io.EOF {
-			return *body, nil
+func decodeAccountBody[T any](r io.Reader, fields ...string) (T, []byte, error) {
+	var body T
+	decoder := json.NewDecoder(r)
+	object, err := decodeAccountObject(decoder, fields)
+	if err != nil {
+		return body, nil, err
+	}
+	var extra json.RawMessage
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return body, nil, accountBodyError(err)
+	}
+	if err := json.Unmarshal(object, &body); err != nil {
+		return body, nil, authdomain.ErrInvalidRequest
+	}
+	canonical, err := idempotency.CanonicalJSON(object)
+	if err != nil {
+		return body, nil, authdomain.ErrInvalidRequest
+	}
+	return body, canonical, nil
+}
+
+func decodeAccountObject(decoder *json.Decoder, fields []string) (json.RawMessage, error) {
+	var raw json.RawMessage
+	if err := decoder.Decode(&raw); err != nil {
+		return nil, accountBodyError(err)
+	}
+
+	object := json.NewDecoder(bytes.NewReader(raw))
+	token, err := object.Token()
+	if err != nil || token != json.Delim('{') {
+		return nil, authdomain.ErrInvalidRequest
+	}
+	// The typed decoder accepts aliases and uses the last occurrence. Reject
+	// both so the canonical hash and the executed request agree.
+	seen := make(map[string]bool, len(fields))
+	for object.More() {
+		token, err := object.Token()
+		key, ok := token.(string)
+		if err != nil || !ok || !slices.Contains(fields, key) || seen[key] {
+			return nil, authdomain.ErrInvalidRequest
+		}
+		seen[key] = true
+		var value json.RawMessage
+		if err := object.Decode(&value); err != nil {
+			return nil, authdomain.ErrInvalidRequest
 		}
 	}
+	return raw, nil
+}
+
+func accountBodyError(err error) error {
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
-		return zero, err
+		return err
 	}
-	return zero, authdomain.ErrInvalidRequest
+	return authdomain.ErrInvalidRequest
 }
 
 func accountStatusReply(acc domain.Account, err error) (idempotency.Response, error) {

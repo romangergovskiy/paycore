@@ -48,9 +48,50 @@ func TestAuditLogMigration(t *testing.T) {
 		INSERT INTO audit.audit_logs (id, actor_type, action, resource_type, resource_id)
 		VALUES ($1, 'SYSTEM', 'ACCOUNT_BLOCKED', 'ACCOUNT', $2)
 		RETURNING seq`
+	// An insert in flight when rollback begins must count as data once it commits.
+	writer, err := app.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer writer.Rollback(ctx)
 	var first, second int64
-	if err := app.QueryRow(ctx, insert, mustNewID(t), mustNewID(t)).Scan(&first); err != nil {
+	if err := writer.QueryRow(ctx, insert, mustNewID(t), mustNewID(t)).Scan(&first); err != nil {
 		t.Fatalf("insert as application: %v", err)
+	}
+
+	downCtx, stopDown := context.WithTimeout(ctx, 10*time.Second)
+	defer stopDown()
+	down := make(chan error, 1)
+	go func() { down <- Down(downCtx, c.owner) }()
+
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+waitForLock:
+	for {
+		select {
+		case err := <-down:
+			t.Fatalf("rollback returned before the writer committed: %v", err)
+		case <-downCtx.Done():
+			t.Fatal("rollback did not wait for an exclusive lock")
+		case <-ticker.C:
+			var waiting bool
+			if err := owner.QueryRow(downCtx, `
+				SELECT EXISTS (SELECT 1 FROM pg_locks
+					WHERE relation = 'audit.audit_logs'::regclass
+					  AND mode = 'AccessExclusiveLock' AND NOT granted)`).Scan(&waiting); err != nil {
+				t.Fatal(err)
+			}
+			if waiting {
+				break waitForLock
+			}
+		}
+	}
+
+	if err := writer.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-down; err == nil || !strings.Contains(err.Error(), "audit_logs data present") {
+		t.Fatalf("rollback with concurrent insert = %v; want data-presence error", err)
 	}
 	if err := app.QueryRow(ctx, insert, mustNewID(t), mustNewID(t)).Scan(&second); err != nil {
 		t.Fatalf("insert second record: %v", err)

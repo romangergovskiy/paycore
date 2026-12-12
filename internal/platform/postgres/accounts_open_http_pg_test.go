@@ -98,6 +98,12 @@ func TestAccountOpenHTTPPostgres(t *testing.T) {
 
 	assertAuthError(t, post("open-1", auth, unsupported), http.StatusConflict, "IDEMPOTENCY_KEY_REUSED")
 
+	reordered := post("open-1", auth, `{ "name": "Travel", "purpose": "SAVINGS", "currency": "RUB" }`)
+	if reordered.Code != http.StatusCreated || reordered.Header().Get("Idempotent-Replayed") != "true" || decodeAccount(t, reordered.Body) != acc {
+		t.Fatalf("reordered body did not replay the account: %d %s", reordered.Code, reordered.Body)
+	}
+	assertAuthError(t, post("unsupported", auth, `{"currency":"USD","purpose":"SAVINGS","name":""}`), http.StatusConflict, "IDEMPOTENCY_KEY_REUSED")
+
 	// Removing the expiring replay row must leave the durable owner key in place.
 	if _, err := app.Exec(ctx, `DELETE FROM platform.idempotency_keys
 		WHERE scope = 'user:' || $1::text AND endpoint = 'POST /api/v1/accounts' AND key = 'open-1'`, cred.User.ID.String()); err != nil {

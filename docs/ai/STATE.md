@@ -16,8 +16,8 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `next_task` | Verify Stage B account opening and admin status routes on the branch. Open uses the decisions recorded in [Q-13a](../architecture/open-questions.md#q-13a) and [Q-30](../architecture/open-questions.md#q-30). **Do not start Stage C.** |
 | `user_allowed_next` | `true` for the specified Stage B work |
 | `status` | `review` |
-| `lock` | branch=`feat/stage-b-complete-accounts-http`, pr=51, retry_count=0, started_at=2026-12-07 |
-| `last_check_date` | `2026-12-07` |
+| `lock` | branch=`feat/stage-b-complete-accounts-http`, pr=51, retry_count=1, started_at=2026-12-07 |
+| `last_check_date` | `2026-12-12` |
 | `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/45120378724 (`headSha` = `85e5fe07d93482980e66d4d65a0471efb42904e3`) |
 
 ## What is on `main` (code facts)

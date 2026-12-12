@@ -63,6 +63,8 @@ GRANT SELECT, INSERT ON TABLE audit.audit_logs TO paycore_app;
 GRANT SELECT ON TABLE audit.audit_logs TO paycore_readonly;
 
 -- +goose Down
+-- Exclude concurrent writes between the data check and the schema change.
+LOCK TABLE audit.audit_logs IN ACCESS EXCLUSIVE MODE;
 -- +goose StatementBegin
 DO $$
 BEGIN

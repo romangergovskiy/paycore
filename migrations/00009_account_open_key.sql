@@ -34,6 +34,8 @@ CREATE TRIGGER trg_accounts_open_key_immutable
 REVOKE ALL ON FUNCTION accounts.forbid_open_key_mutation() FROM PUBLIC;
 
 -- +goose Down
+-- Exclude concurrent writes between the data check and the schema change.
+LOCK TABLE accounts.accounts IN ACCESS EXCLUSIVE MODE;
 -- +goose StatementBegin
 DO $$
 BEGIN
