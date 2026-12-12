@@ -43,7 +43,7 @@ func openHandler(open application.WriteOpen) http.HandlerFunc {
 			writeAccountMutationError(w, r, err)
 			return
 		}
-		body, canonical, err := decodeAccountBody[openBody](r.Body, "currency", "name", "purpose")
+		body, canonical, err := httpserver.DecodeMutationBody[openBody](r.Body, "currency", "name", "purpose")
 		if err != nil {
 			writeError(w, r, err)
 			return

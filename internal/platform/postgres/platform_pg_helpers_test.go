@@ -15,13 +15,18 @@ import (
 
 func startMigrated(t *testing.T) (context.Context, testCluster) {
 	t.Helper()
+	return startMigratedWith(t, Up)
+}
+
+func startMigratedWith(t *testing.T, migrate func(context.Context, string) error) (context.Context, testCluster) {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	t.Cleanup(cancel)
 	c := startCluster(t)
 	if err := Bootstrap(ctx, c.admin, c.owner, c.app, c.readonly); err != nil {
 		t.Fatalf("bootstrap: %v", err)
 	}
-	if err := Up(ctx, c.owner); err != nil {
+	if err := migrate(ctx, c.owner); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	return ctx, c

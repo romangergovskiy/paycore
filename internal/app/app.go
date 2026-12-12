@@ -21,6 +21,7 @@ import (
 	"github.com/romangergovskiy/paycore/internal/platform/httpserver"
 	"github.com/romangergovskiy/paycore/internal/platform/logging"
 	"github.com/romangergovskiy/paycore/internal/platform/postgres"
+	simulatorhttp "github.com/romangergovskiy/paycore/internal/simulator/http"
 )
 
 // authRuntime is the Identity/Auth composition root.
@@ -117,6 +118,9 @@ func Run(ctx context.Context, environ []string, logOut io.Writer) error {
 		}, auth.parser, auth.read, cursors))
 		accountshttp.MountOpen(srv, auth.parser, auth.read, postgres.NewAccountOpenWriter(pool))
 		accountshttp.MountAdminStatus(srv, auth.parser, auth.read, postgres.NewAccountStatusWriter(pool))
+		if cfg.SimulatorEnabled {
+			simulatorhttp.Mount(srv, auth.parser, auth.read, postgres.NewSimulatorTopupWriter(pool))
+		}
 		log.Info("auth runtime ready")
 	}
 

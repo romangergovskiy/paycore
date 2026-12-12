@@ -229,7 +229,7 @@ PK `(ledger_account_id, snapshot_date)`; `debit_total`, `credit_total`, `balance
 
 ### `test_topups` ([D-15](../architecture/decisions.md#d-15))
 
-`id, user_id FK, account_id FK (…, currency), amount > 0, currency, status (COMPLETED, FAILED), failure_code, idempotency_key (UNIQUE с user_id), initiated_by (клиент или ADMIN), created_at`. Только счета клиентов (`MAIN`/`SAVINGS`).
+`id, user_id FK, account_id FK (…, currency), amount > 0, currency, status (COMPLETED, FAILED), failure_code, idempotency_key (UNIQUE с user_id), initiated_by (клиент, владелец счёта), created_at`. Только счета клиентов (`MAIN`/`SAVINGS`).
 
 ## 8. Схема `limits` ([D-24](../architecture/decisions.md#d-24))
 

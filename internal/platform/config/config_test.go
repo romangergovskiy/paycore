@@ -70,6 +70,7 @@ func TestLoadOverrides(t *testing.T) {
 		"PAYCORE_HTTP_MAX_BODY_BYTES=2048",
 		"PAYCORE_SHUTDOWN_TIMEOUT=1m",
 		"PAYCORE_LOG_LEVEL=debug",
+		"PAYCORE_SIMULATOR_ENABLED=true",
 		"HOME=/ignored",
 	))
 	if err != nil {
@@ -78,7 +79,7 @@ func TestLoadOverrides(t *testing.T) {
 	if cfg.Env != EnvProduction || cfg.HTTP.Addr != "127.0.0.1:9000" ||
 		cfg.HTTP.RequestTimeout != 2*time.Second || cfg.HTTP.WriteTimeout != 3*time.Second ||
 		cfg.HTTP.MaxBodyBytes != 2048 || cfg.ShutdownTimeout != time.Minute ||
-		cfg.Log.Level != slog.LevelDebug {
+		cfg.Log.Level != slog.LevelDebug || !cfg.SimulatorEnabled {
 		t.Errorf("overrides not applied: %+v", cfg)
 	}
 	if cfg.Log.Format != LogFormatJSON {

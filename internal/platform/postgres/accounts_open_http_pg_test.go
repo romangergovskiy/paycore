@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -26,7 +27,7 @@ func TestAccountNumberFormat(t *testing.T) {
 }
 
 func TestAccountOpenHTTPPostgres(t *testing.T) {
-	ctx, c := startMigrated(t)
+	ctx, c := startMigratedWith(t, func(ctx context.Context, dsn string) error { return UpTo(ctx, dsn, 9) })
 	app := mustConnect(t, ctx, c.app)
 	defer app.Close(ctx)
 	pool, err := Open(ctx, config.Postgres{DSN: c.app, MaxConns: 4})
@@ -115,6 +116,7 @@ func TestAccountOpenHTTPPostgres(t *testing.T) {
 	defer owner.Close(ctx)
 	otherID := insertUser(t, ctx, owner)
 	mustFail(t, ctx, app, `UPDATE accounts.accounts SET user_id = $1 WHERE id = $2`, otherID, acc.ID)
+
 	if err := Down(ctx, c.owner); err == nil || !strings.Contains(err.Error(), "durable keys present") {
 		t.Fatalf("roll back populated open keys = %v; want data-presence error", err)
 	}
