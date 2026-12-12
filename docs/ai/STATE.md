@@ -6,19 +6,19 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 
 | Field | Value |
 |---|---|
-| `last_confirmed_main_sha` | `45a70f3d1ef8ec0a6d2977e5d62aeaa28012e369` |
-| `last_confirmed_main_at` | `2026-12-12T04:21:20Z` (merge of [PR #51](https://github.com/romangergovskiy/paycore/pull/51)) |
-| `current_stage` | C — simulator |
-| `last_completed_stage` | Stage B ([PR #51](https://github.com/romangergovskiy/paycore/pull/51)), including B-GET ([PR #46](https://github.com/romangergovskiy/paycore/pull/46)); Stage A ([PR #45](https://github.com/romangergovskiy/paycore/pull/45)) |
-| `open_prs` | [#50](https://github.com/romangergovskiy/paycore/pull/50) automation hardening; [#52](https://github.com/romangergovskiy/paycore/pull/52) Stage C simulator |
-| `unfinished_work` | Stage C test top-ups |
-| `blockers` | None |
-| `next_task` | Review and verify the Stage C PR |
-| `user_allowed_next` | `true` for Stage C |
-| `status` | `review` |
-| `lock` | branch=`feat/stage-c-simulator`, pr=52, retry_count=0, started_at=2026-12-12 |
+| `last_confirmed_main_sha` | `b93ba9855ffa808c2b9fc2279b2fb286d46281a1` |
+| `last_confirmed_main_at` | `2026-12-12T04:55:29Z` (merge of [PR #52](https://github.com/romangergovskiy/paycore/pull/52)) |
+| `current_stage` | D — fees and outgoing limits, pending approval |
+| `last_completed_stage` | C — simulator ([PR #52](https://github.com/romangergovskiy/paycore/pull/52)) |
+| `open_prs` | [#50](https://github.com/romangergovskiy/paycore/pull/50) automation hardening, at the time of this snapshot |
+| `unfinished_work` | Stage D fee calculation and `DAILY_OUTGOING` |
+| `blockers` | Stage D awaits user authorization |
+| `next_task` | After authorization, implement Stage D per [ROADMAP.md](ROADMAP.md) |
+| `user_allowed_next` | `false` for Stage D |
+| `status` | `idle` |
+| `lock` | `null` |
 | `last_check_date` | `2026-12-12` |
-| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/48930262654 (merge SHA above) |
+| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/48933391367 (merge SHA above) |
 
 ## What is on `main` (code facts)
 
@@ -26,7 +26,7 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 - Stage A: `migrations/00007_platform_idempotency_outbox.sql`, `internal/platform/{idempotency,outbox,inbox}` + postgres adapters.
 - Stage B: customer account reads and opening, admin account status writes, and append-only audit.
 - Agent memory docs from PR #47: `AGENTS.md`, `docs/ai/*`, `.cursor/environment.json`.
-- Ledger gateway and Accounts **application** Open/status exist; no monetary HTTP. Stage C not started.
+- Stage C: opt-in customer RUB top-ups via `POST /api/v1/simulator/topups`, with the existing ledger gateway, UTC daily and single-operation limits, and transactional outbox.
 
 ## How to refresh
 

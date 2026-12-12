@@ -14,7 +14,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | **A** HTTP idempotency + outbox/inbox | **Done** | [PR #45](https://github.com/romangergovskiy/paycore/pull/45) MERGED. `migrations/00007_*`, `internal/platform/{idempotency,outbox,inbox}`. `cmd/worker` is still **J**. |
 | **B-GET** customer read API | **Done** | [PR #46](https://github.com/romangergovskiy/paycore/pull/46) MERGED. `GET /api/v1/accounts`… No POST Open. |
 | **B-remainder** | **Done** | [PR #51](https://github.com/romangergovskiy/paycore/pull/51) merged; audit, admin status, and durable account opening. |
-| **C** Simulator `SIM_TOPUP` | **Not started** | First monetary HTTP. Needs remaining B (an account to credit) + L4 `DAILY_SIM_TOPUP`. Rapid starts here. |
+| **C** Simulator `SIM_TOPUP` | **Done** | [PR #52](https://github.com/romangergovskiy/paycore/pull/52) merged; customer RUB top-ups with UTC daily limits and ledger invariant checks. |
 | **D** Fees + `DAILY_OUTGOING` | Not started | After C. |
 | **E** Transfers | Not started | After A–D. Q-16 still open (sync, no cancel). |
 | **F** Merchants + API keys | Not started | After B. |
@@ -29,9 +29,9 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-From STATE: **C — simulator**, with `user_allowed_next=true`.
+From STATE: **D — fees and outgoing limits**, pending `user_allowed_next=true`.
 
-Implement customer test top-ups using the daily UTC counter, the single-operation limit, the existing ledger gateway, and integration tests that assert ledger invariants. Values are recorded in [Q-12](../architecture/open-questions.md#q-12). The outgoing limit starts in Stage D.
+Implement integer fee calculation using HALF_UP basis points and the `DAILY_OUTGOING` UTC limit using the limits tables from Stage C. [Q-12](../architecture/open-questions.md#q-12) records the demo limit.
 
 Docs/STATE work is not a product stage.
 
@@ -53,7 +53,7 @@ Customer Accounts HTTP ([D-42](../architecture/decisions.md) ownership). GET and
 
 ### C — simulator (first money)
 
-Only `SIM_TOPUP` credits the customer ([D-15](../architecture/decisions.md)). Order L1→L3→L4 (`DAILY_SIM_TOPUP` counter only)→L5→`post_journal`→L8. `MAX_SINGLE_OPERATION` is an amount check **without** `limit_counters` / L4 ([D-24](../architecture/decisions.md)). Add `pgregory.net/rapid` and `assertLedgerInvariants`. [Q-12](../architecture/open-questions.md#q-12) sets the demo rules. **No C without daily L4.**
+Only `SIM_TOPUP` credits the customer ([D-15](../architecture/decisions.md)). Order L1→L3→L4 (`DAILY_SIM_TOPUP` counter only)→L5→`post_journal`→L8. `MAX_SINGLE_OPERATION` is an amount check **without** `limit_counters` / L4 ([D-24](../architecture/decisions.md)). Tests use `pgregory.net/rapid` and `assertLedgerInvariants`. [Q-12](../architecture/open-questions.md#q-12) sets the demo rules. **No C without daily L4.**
 
 ### D then E–N (short)
 
