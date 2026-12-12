@@ -10,13 +10,13 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `last_confirmed_main_at` | `2026-12-12T05:22:07Z` (merge of [PR #54](https://github.com/romangergovskiy/paycore/pull/54)) |
 | `current_stage` | E — transfers |
 | `last_completed_stage` | D — fees and outgoing limits ([PR #54](https://github.com/romangergovskiy/paycore/pull/54)) |
-| `open_prs` | None at last check |
+| `open_prs` | [#55](https://github.com/romangergovskiy/paycore/pull/55) Stage E transfers |
 | `unfinished_work` | Stage E own-account and P2P transfers |
 | `blockers` | None |
 | `next_task` | Verify Stage E against the roadmap and main checks |
 | `user_allowed_next` | `true` for Stage E |
 | `status` | `review` |
-| `lock` | branch=`feat/stage-e-transfers`, retry_count=0, started_at=2026-12-13 |
+| `lock` | branch=`feat/stage-e-transfers`, pr=55, retry_count=0, started_at=2026-12-13 |
 | `last_check_date` | `2026-12-13` |
 | `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/48935826581 (merge SHA above) |
 
