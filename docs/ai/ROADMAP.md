@@ -16,7 +16,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | **B-remainder** | **Done** | [PR #51](https://github.com/romangergovskiy/paycore/pull/51) merged; audit, admin status, and durable account opening. |
 | **C** Simulator `SIM_TOPUP` | **Done** | [PR #52](https://github.com/romangergovskiy/paycore/pull/52) merged; customer RUB top-ups with UTC daily limits and ledger invariant checks. |
 | **D** Fees + `DAILY_OUTGOING` | **Done** | [PR #54](https://github.com/romangergovskiy/paycore/pull/54) merged and main verified. |
-| **E** Transfers | Not started | After A–D. Synchronous MVP per [Q-16](../architecture/open-questions.md#q-16). |
+| **E** Transfers | **Done** | [PR #55](https://github.com/romangergovskiy/paycore/pull/55) merged and main verified. Synchronous own-account and P2P transfers per [Q-16](../architecture/open-questions.md#q-16). |
 | **F** Merchants + API keys | Not started | After B. |
 | **G** Checkout / capture / void / expire | Not started | After A, C, D, F. |
 | **H** Refunds | Not started | Q-13b still open. |
@@ -29,9 +29,9 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-From STATE: **E — transfers**, with `user_allowed_next=true`.
+From STATE: **F — merchants and API keys**, paused pending `user_allowed_next=true`.
 
-Implement own-account and P2P transfers per [D-05](../architecture/decisions.md#d-05), [D-27](../architecture/decisions.md#d-27), and [concurrency §5.1](../database/concurrency.md#51-перевод). Use the existing fees, outgoing limit, ledger gateway and idempotency infrastructure. Proceed in roadmap order after verification on main.
+After the pause, implement merchant settlement accounts and scoped TEST API keys per [D-22](../architecture/decisions.md#d-22).
 
 Docs/STATE work is not a product stage.
 
