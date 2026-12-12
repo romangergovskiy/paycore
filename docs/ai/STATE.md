@@ -10,13 +10,13 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `last_confirmed_main_at` | `2026-12-12T04:21:20Z` (merge of [PR #51](https://github.com/romangergovskiy/paycore/pull/51)) |
 | `current_stage` | C — simulator |
 | `last_completed_stage` | Stage B ([PR #51](https://github.com/romangergovskiy/paycore/pull/51)), including B-GET ([PR #46](https://github.com/romangergovskiy/paycore/pull/46)); Stage A ([PR #45](https://github.com/romangergovskiy/paycore/pull/45)) |
-| `open_prs` | [#50](https://github.com/romangergovskiy/paycore/pull/50) automation hardening |
+| `open_prs` | [#50](https://github.com/romangergovskiy/paycore/pull/50) automation hardening; [#52](https://github.com/romangergovskiy/paycore/pull/52) Stage C simulator |
 | `unfinished_work` | Stage C test top-ups |
 | `blockers` | None |
 | `next_task` | Review and verify the Stage C PR |
 | `user_allowed_next` | `true` for Stage C |
 | `status` | `review` |
-| `lock` | branch=`feat/stage-c-simulator`, retry_count=0, started_at=2026-12-12 |
+| `lock` | branch=`feat/stage-c-simulator`, pr=52, retry_count=0, started_at=2026-12-12 |
 | `last_check_date` | `2026-12-12` |
 | `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/48930262654 (merge SHA above) |
 
