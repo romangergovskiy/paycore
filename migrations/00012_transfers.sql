@@ -49,6 +49,33 @@ CREATE TABLE transfers.transfer_status_history (
     FOREIGN KEY (transfer_id, status) REFERENCES transfers.transfers (id, status)
 );
 
+-- +goose StatementBegin
+CREATE FUNCTION transfers.forbid_history_mutation() RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, transfers, pg_temp
+AS $$
+BEGIN
+    RAISE EXCEPTION '% on %.% is forbidden', TG_OP, TG_TABLE_SCHEMA, TG_TABLE_NAME
+        USING ERRCODE = 'P0001';
+END;
+$$;
+-- +goose StatementEnd
+
+CREATE TRIGGER trg_transfers_immutable
+    BEFORE UPDATE OR DELETE ON transfers.transfers
+    FOR EACH ROW EXECUTE FUNCTION transfers.forbid_history_mutation();
+CREATE TRIGGER trg_transfers_no_truncate
+    BEFORE TRUNCATE ON transfers.transfers
+    FOR EACH STATEMENT EXECUTE FUNCTION transfers.forbid_history_mutation();
+CREATE TRIGGER trg_transfer_history_immutable
+    BEFORE UPDATE OR DELETE ON transfers.transfer_status_history
+    FOR EACH ROW EXECUTE FUNCTION transfers.forbid_history_mutation();
+CREATE TRIGGER trg_transfer_history_no_truncate
+    BEFORE TRUNCATE ON transfers.transfer_status_history
+    FOR EACH STATEMENT EXECUTE FUNCTION transfers.forbid_history_mutation();
+
+REVOKE ALL ON FUNCTION transfers.forbid_history_mutation() FROM PUBLIC;
+
 GRANT SELECT, INSERT ON TABLE transfers.transfers, transfers.transfer_status_history TO paycore_app;
 GRANT SELECT ON TABLE transfers.transfers, transfers.transfer_status_history TO paycore_readonly;
 
