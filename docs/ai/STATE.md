@@ -16,7 +16,7 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `next_task` | Review and verify [PR #57](https://github.com/romangergovskiy/paycore/pull/57), then resolve findings before merge |
 | `user_allowed_next` | `true` for Stage F (user resumed on 2026-12-13) |
 | `status` | `review` |
-| `lock` | branch=`feat/stage-f-merchants-api-keys`, pr=57, retry_count=0, started_at=2026-12-13 |
+| `lock` | branch=`feat/stage-f-merchants-api-keys`, pr=57, retry_count=1, started_at=2026-12-13 |
 | `last_check_date` | `2026-12-13` |
 | `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/49068681766 (merge SHA above) |
 

@@ -14,14 +14,13 @@ UPDATE merchants.merchants
  WHERE legal_name IS NULL OR display_name IS NULL;
 
 ALTER TABLE merchants.merchants
-    ALTER COLUMN legal_name SET DEFAULT 'Legacy merchant',
-    ALTER COLUMN display_name SET DEFAULT 'Legacy merchant',
     ALTER COLUMN legal_name SET NOT NULL,
     ALTER COLUMN display_name SET NOT NULL,
     ADD CONSTRAINT ck_merchants_legal_name CHECK (char_length(btrim(legal_name)) BETWEEN 1 AND 200),
     ADD CONSTRAINT ck_merchants_display_name CHECK (char_length(btrim(display_name)) BETWEEN 1 AND 100),
     ADD CONSTRAINT ck_merchants_status CHECK (status IN ('ACTIVE', 'SUSPENDED')),
-    ADD CONSTRAINT ck_merchants_onboarding_key CHECK (onboarding_key IS NULL OR char_length(onboarding_key) BETWEEN 1 AND 255);
+    ADD CONSTRAINT ck_merchants_onboarding_key CHECK (onboarding_key IS NULL OR char_length(onboarding_key) BETWEEN 1 AND 255),
+    ADD CONSTRAINT ck_merchants_onboarding_pair CHECK ((created_by IS NULL) = (onboarding_key IS NULL));
 
 CREATE UNIQUE INDEX uq_merchants_onboarding_key
     ON merchants.merchants (created_by, onboarding_key)
@@ -133,6 +132,7 @@ ALTER TABLE merchants.merchants
     DROP CONSTRAINT IF EXISTS ck_merchants_display_name,
     DROP CONSTRAINT IF EXISTS ck_merchants_status,
     DROP CONSTRAINT IF EXISTS ck_merchants_onboarding_key,
+    DROP CONSTRAINT IF EXISTS ck_merchants_onboarding_pair,
     DROP COLUMN IF EXISTS onboarding_key,
     DROP COLUMN IF EXISTS created_by,
     DROP COLUMN IF EXISTS legal_name,

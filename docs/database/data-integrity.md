@@ -42,7 +42,7 @@
 | `manual_adjustments` | `approved_by <> created_by`; `POSTED` ⇔ `journal_transaction_id` |
 | `idempotency_keys` | `status IN ('IN_PROGRESS','COMPLETED')`; `COMPLETED` ⇔ `response_code IS NOT NULL` |
 | `outbox_events` | `status IN ('PENDING','PUBLISHED','DEAD')`; `PUBLISHED` ⇔ `published_at IS NOT NULL`; `(processing_until IS NULL) = (lease_owner IS NULL)` |
-| `merchants.merchants` | nonblank bounded legal/display names; status ∈ `ACTIVE`/`SUSPENDED`; unique `(created_by, onboarding_key)` for the durable second layer of merchant-create idempotency |
+| `merchants.merchants` | nonblank bounded legal/display names; status ∈ `ACTIVE`/`SUSPENDED`; creator and onboarding key are both null or both present; unique `(created_by, onboarding_key)` for the durable second layer of merchant-create idempotency |
 | `merchants.merchant_members` | role ∈ `OWNER`/`DEVELOPER`/`VIEWER`; partial unique index allows one OWNER per merchant |
 | `merchants.api_keys` | 32-byte SHA-256 key and request hashes; unique issuance key per creator; prefix format `pc_test_…`; mode is always `TEST`; scopes are nonempty and allowlisted; terminal `revoked_at`; hash/prefix/scope immutable |
 

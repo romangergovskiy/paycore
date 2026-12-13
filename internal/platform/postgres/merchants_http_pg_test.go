@@ -25,6 +25,9 @@ func TestMerchantsHTTPPostgres(t *testing.T) {
 	}
 	defer pool.Close()
 	env := newAccountsHTTPEnv(t, ctx, pool)
+	if _, err := app.Exec(ctx, `INSERT INTO merchants.merchants (id) VALUES ($1)`, uuid.Must(uuid.NewV7())); err == nil {
+		t.Fatal("application role inserted an incomplete merchant outside onboarding")
+	}
 	email := pgEmail(t, "merchant-owner")
 	if rec := env.do(http.MethodPost, "/api/v1/auth/register", registerBody(email, httpPGPassword), "", nextTestIP()); rec.Code != http.StatusCreated {
 		t.Fatalf("register: %d %s", rec.Code, rec.Body)

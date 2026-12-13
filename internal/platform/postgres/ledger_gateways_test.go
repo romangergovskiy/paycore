@@ -258,7 +258,7 @@ func insertBusinessAccount(t *testing.T, ctx context.Context, owner, app *pgx.Co
 			t.Fatal(err)
 		}
 	case ledger.OwnerMerchant:
-		if _, err := owner.Exec(ctx, `INSERT INTO merchants.merchants (id) VALUES ($1)`, out.userID); err != nil {
+		if _, err := owner.Exec(ctx, `INSERT INTO merchants.merchants (id, legal_name, display_name) VALUES ($1, 'Test merchant', 'Test merchant')`, out.userID); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := app.Exec(ctx, `

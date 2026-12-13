@@ -409,7 +409,18 @@ func insertUser(t *testing.T, ctx context.Context, owner *pgx.Conn) uuid.UUID {
 func insertMerchant(t *testing.T, ctx context.Context, owner *pgx.Conn) uuid.UUID {
 	t.Helper()
 	id := mustNewID(t)
-	if _, err := owner.Exec(ctx, `INSERT INTO merchants.merchants (id) VALUES ($1)`, id); err != nil {
+	var hasProfileColumns bool
+	if err := owner.QueryRow(ctx, `SELECT EXISTS (
+		SELECT 1 FROM information_schema.columns
+		 WHERE table_schema = 'merchants' AND table_name = 'merchants' AND column_name = 'legal_name'
+	)`).Scan(&hasProfileColumns); err != nil {
+		t.Fatal(err)
+	}
+	query := `INSERT INTO merchants.merchants (id) VALUES ($1)`
+	if hasProfileColumns {
+		query = `INSERT INTO merchants.merchants (id, legal_name, display_name) VALUES ($1, 'Test merchant', 'Test merchant')`
+	}
+	if _, err := owner.Exec(ctx, query, id); err != nil {
 		t.Fatal(err)
 	}
 	return id
