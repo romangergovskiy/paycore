@@ -20,6 +20,7 @@ import (
 	"github.com/romangergovskiy/paycore/internal/auth/application"
 	authdomain "github.com/romangergovskiy/paycore/internal/auth/domain"
 	authhttp "github.com/romangergovskiy/paycore/internal/auth/http"
+	merchantshttp "github.com/romangergovskiy/paycore/internal/merchants/http"
 	"github.com/romangergovskiy/paycore/internal/platform/authcrypto"
 	"github.com/romangergovskiy/paycore/internal/platform/config"
 	"github.com/romangergovskiy/paycore/internal/platform/httpserver"
@@ -331,6 +332,8 @@ func newAccountsHTTPEnv(t *testing.T, ctx context.Context, pool *pgxpool.Pool) *
 	accountshttp.MountAdminStatus(srv, signer, read, NewAccountStatusWriter(pool))
 	simulatorhttp.Mount(srv, signer, read, NewSimulatorTopupWriter(pool))
 	transfershttp.Mount(srv, signer, read, NewTransferWriter(pool), NewTransferReader(pool))
+	merchantshttp.Mount(srv, signer, read, NewMerchantWriter(pool), NewMerchantReader(pool),
+		NewMerchantKeyIssuer(pool), NewMerchantKeyRevoker(pool))
 
 	inner := &authHTTPEnv{
 		t:      t,

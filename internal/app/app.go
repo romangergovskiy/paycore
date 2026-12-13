@@ -16,6 +16,7 @@ import (
 	accountshttp "github.com/romangergovskiy/paycore/internal/accounts/http"
 	"github.com/romangergovskiy/paycore/internal/auth/application"
 	authhttp "github.com/romangergovskiy/paycore/internal/auth/http"
+	merchantshttp "github.com/romangergovskiy/paycore/internal/merchants/http"
 	"github.com/romangergovskiy/paycore/internal/platform/authcrypto"
 	"github.com/romangergovskiy/paycore/internal/platform/config"
 	"github.com/romangergovskiy/paycore/internal/platform/httpserver"
@@ -120,6 +121,9 @@ func Run(ctx context.Context, environ []string, logOut io.Writer) error {
 		accountshttp.MountOpen(srv, auth.parser, auth.read, postgres.NewAccountOpenWriter(pool))
 		accountshttp.MountAdminStatus(srv, auth.parser, auth.read, postgres.NewAccountStatusWriter(pool))
 		transfershttp.Mount(srv, auth.parser, auth.read, postgres.NewTransferWriter(pool), postgres.NewTransferReader(pool))
+		merchantshttp.Mount(srv, auth.parser, auth.read,
+			postgres.NewMerchantWriter(pool), postgres.NewMerchantReader(pool),
+			postgres.NewMerchantKeyIssuer(pool), postgres.NewMerchantKeyRevoker(pool))
 		if cfg.SimulatorEnabled {
 			simulatorhttp.Mount(srv, auth.parser, auth.read, postgres.NewSimulatorTopupWriter(pool))
 		}

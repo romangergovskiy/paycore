@@ -2,11 +2,8 @@ package postgres
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"math/big"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -50,11 +47,10 @@ func openAccountWithKey(ctx context.Context, db beginner, cmd domain.OpenCommand
 			if cmd.Currency != money.RUB {
 				return reply(domain.Account{}, domain.ErrCurrencyNotSupported)
 			}
-			number, err := rand.Int(rand.Reader, big.NewInt(10_000_000_000_000_000))
+			cmd.AccountNumber, err = application.NewAccountNumber()
 			if err != nil {
 				return idempotency.Response{}, err
 			}
-			cmd.AccountNumber = formatAccountNumber(number.Int64())
 			store := accountOpenStore{Accounts: NewAccounts(tx), key: req.Key}
 			opened, err := (application.Service{Store: store, Opener: NewLedger(tx)}).Open(ctx, cmd)
 			if err != nil {
@@ -95,18 +91,5 @@ func uniqueConstraint(err error, constraint string) bool {
 }
 
 func formatAccountNumber(n int64) string {
-	digits := fmt.Sprintf("%016d", n)
-	sum := 0
-	// The rightmost payload digit is doubled because the check digit is appended.
-	for i := 0; i < len(digits); i++ {
-		digit := int(digits[i] - '0')
-		if i%2 == 1 {
-			digit *= 2
-			if digit > 9 {
-				digit -= 9
-			}
-		}
-		sum += digit
-	}
-	return fmt.Sprintf("PC%s%d", digits, (10-sum%10)%10)
+	return application.FormatAccountNumber(n)
 }

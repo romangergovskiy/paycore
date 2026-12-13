@@ -6,19 +6,19 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 
 | Field | Value |
 |---|---|
-| `last_confirmed_main_sha` | `3cc519eee09f6d1f9470550d5c424945b63b0a66` |
-| `last_confirmed_main_at` | `2026-12-12T18:43:56Z` (merge of [PR #55](https://github.com/romangergovskiy/paycore/pull/55)) |
-| `current_stage` | F — merchants and API keys, paused |
+| `last_confirmed_main_sha` | `1c4fc260c51366aecb1dbbd50e1900e8ce13ee00` |
+| `last_confirmed_main_at` | `2026-12-13T04:51:14Z` (merge of [PR #56](https://github.com/romangergovskiy/paycore/pull/56)) |
+| `current_stage` | F — merchants and API keys |
 | `last_completed_stage` | E — transfers ([PR #55](https://github.com/romangergovskiy/paycore/pull/55)) |
 | `open_prs` | None at last check |
 | `unfinished_work` | Merchant settlement accounts and scoped test API keys |
-| `blockers` | Stage F awaits the user's instruction to resume |
-| `next_task` | Continue with Stage F per [ROADMAP.md](ROADMAP.md) after the pause |
-| `user_allowed_next` | `false` for Stage F |
-| `status` | `idle` |
-| `lock` | `null` |
+| `blockers` | None |
+| `next_task` | Implement merchant onboarding, settlement account, and scoped TEST API keys per [D-22](../architecture/decisions.md#d-22) |
+| `user_allowed_next` | `true` for Stage F (user resumed on 2026-12-13) |
+| `status` | `in_progress` |
+| `lock` | branch=`feat/stage-f-merchants-api-keys`, pr=null, retry_count=0, started_at=2026-12-13 |
 | `last_check_date` | `2026-12-13` |
-| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/49011760864 (merge SHA above) |
+| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/49068681766 (merge SHA above) |
 
 ## What is on `main` (code facts)
 
