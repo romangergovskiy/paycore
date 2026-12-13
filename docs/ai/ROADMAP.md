@@ -29,9 +29,9 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-From STATE: **F — merchants and API keys**, in progress with `user_allowed_next=true`.
+From STATE: **G — checkout / capture / void / expire** is the next eligible product stage, but `user_allowed_next=false`; do not start until the user explicitly approves it.
 
-Implement atomic merchant onboarding with a RUB settlement account, resource-scoped membership, and scoped TEST API key issue/revocation per [D-22](../architecture/decisions.md#d-22). After this stage is merged and main CI is verified, clear the lock and set `user_allowed_next=false`; do not start G automatically.
+Stage F is complete: merchant onboarding, RUB settlement account, resource-scoped membership, and scoped TEST API key issue/revocation are on `main` per [D-22](../architecture/decisions.md#d-22). Stage G must wait for user approval; keep Q-13b open for Stage H refunds.
 
 Docs/STATE work is not a product stage.
 
