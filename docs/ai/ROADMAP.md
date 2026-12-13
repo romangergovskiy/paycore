@@ -17,7 +17,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | **C** Simulator `SIM_TOPUP` | **Done** | [PR #52](https://github.com/romangergovskiy/paycore/pull/52) merged; customer RUB top-ups with UTC daily limits and ledger invariant checks. |
 | **D** Fees + `DAILY_OUTGOING` | **Done** | [PR #54](https://github.com/romangergovskiy/paycore/pull/54) merged and main verified. |
 | **E** Transfers | **Done** | [PR #55](https://github.com/romangergovskiy/paycore/pull/55) merged and main verified. Synchronous own-account and P2P transfers per [Q-16](../architecture/open-questions.md#q-16). |
-| **F** Merchants + API keys | Not started | After B. |
+| **F** Merchants + API keys | In progress | User resumed 2026-12-13; implement per [D-22](../architecture/decisions.md#d-22) and the merchant ER model. |
 | **G** Checkout / capture / void / expire | Not started | After A, C, D, F. |
 | **H** Refunds | Not started | Q-13b still open. |
 | **I** Payouts | Not started | |
@@ -29,9 +29,9 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-From STATE: **F — merchants and API keys**, paused pending `user_allowed_next=true`.
+From STATE: **F — merchants and API keys**, in progress with `user_allowed_next=true`.
 
-After the pause, implement merchant settlement accounts and scoped TEST API keys per [D-22](../architecture/decisions.md#d-22).
+Implement atomic merchant onboarding with a RUB settlement account, resource-scoped membership, and scoped TEST API key issue/revocation per [D-22](../architecture/decisions.md#d-22). After this stage is merged and main CI is verified, clear the lock and set `user_allowed_next=false`; do not start G automatically.
 
 Docs/STATE work is not a product stage.
 

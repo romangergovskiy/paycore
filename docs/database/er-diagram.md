@@ -6,7 +6,7 @@
 
 Схемы PostgreSQL по модулям ([D-18](../architecture/decisions.md#d-18)): `auth`, `merchants`, `accounts`, `ledger`, `payments`, `transfers`, `commissions`, `limits`, `simulator`, `notifications`, `audit`, `platform` (idempotency, outbox, inbox). После MVP: `fraud`, `reconciliation`.
 
-Этап 3.3 создаёт `accounts` и `ledger` целиком. `auth.users` в `00002` — заглушка PK ради FK со счетов; этап 3.20 (`00005`) расширяет `auth` (users, roles, sessions, tokens, login_attempts, rate_limit_counters, action_confirmations) без DROP. `merchants.merchants` остаётся заглушкой PK. Go-модуля auth и bootstrap ADMIN нет. Схемы payments/transfers в этой фазе не реализуются. Контракт — [../architecture/identity-auth.md](../architecture/identity-auth.md).
+Этап 3.3 создаёт `accounts` и `ledger` целиком. `auth.users` в `00002` — заглушка PK ради FK со счетов; этап 3.20 (`00005`) расширяет `auth` без DROP. Stage F (`00013_merchants.sql`) расширяет `merchants.merchants`, создаёт `merchant_members` и `api_keys`; профиль, member role и settlement account используют существующие сущности диаграммы. Go-модуль auth и bootstrap ADMIN описаны в [../architecture/identity-auth.md](../architecture/identity-auth.md). Схемы payments/transfers реализуются отдельными этапами.
 
 ## 1. Финансовое ядро: счета и ledger
 

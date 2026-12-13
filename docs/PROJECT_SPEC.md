@@ -691,10 +691,15 @@ Merchants
 
 | Метод | Endpoint              | Назначение        |
 | ----- | --------------------- | ----------------- |
-| POST  | `/merchants`          | Создание мерчанта |
-| GET   | `/merchants/me`       | Профиль бизнеса   |
-| POST  | `/merchants/api-keys` | Выпуск API-ключа  |
-| POST  | `/merchants/webhooks` | Создание webhook  |
+| POST  | `/api/v1/merchants`                      | Создание мерчанта и RUB settlement-счёта |
+| GET   | `/api/v1/merchants/me`                   | Мерчанты текущего пользователя           |
+| POST  | `/api/v1/merchants/api-keys`             | Выпуск TEST API-ключа                     |
+| POST  | `/api/v1/merchants/api-keys/{id}/revoke` | Отзыв API-ключа                            |
+| POST  | `/merchants/webhooks`                    | Webhook (этап J)                           |
+
+Создание мерчанта доступно активной сессии CUSTOMER и требует `Idempotency-Key`. Оно атомарно создаёт профиль, членство `OWNER`, прикладную роль `MERCHANT`, активный RUB счёт `MERCHANT_SETTLEMENT`, пару ledger-счетов и outbox-событие. На API-ресурсах проверяется членство в конкретном `merchant_id`; роль из JWT сама по себе не даёт доступ к данным магазина.
+
+Выпуск ключа требует членства `OWNER` или `DEVELOPER`, `Idempotency-Key`, `merchant_id` и непустой набор scopes из `payments:create`, `payments:read`, `payments:capture`, `payments:cancel`. Ключ всегда в режиме `TEST`; ответ показывает полный секрет только при выпуске. В базе остаются SHA-256 hash, request hash и публичный префикс `pc_test_…`; секрет нельзя восстановить или вернуть повторным запросом. `VIEWER` не выпускает и не отзывает ключи. Для нового секрета выпускается новый ключ, старый отзывается.
 
 Admin
 

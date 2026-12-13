@@ -1,6 +1,6 @@
 # Схема базы данных PostgreSQL
 
-Статус: **принято для MVP** (этап 2). SQL-фрагменты иллюстративны. В коде миграции `00002_accounts.sql` и `00003_ledger.sql` создают таблицы `accounts` и `ledger` (этап 3.3); `00004_ledger_functions.sql` создаёт шлюзовые функции (этап 3.4, [D-40](../architecture/decisions.md#d-40)); `00005_auth.sql` расширяет `auth` (этап 3.20); `00007_platform_idempotency_outbox.sql` создаёт `platform.idempotency_keys`, `outbox_events`, `inbox_messages` (этап A). У финансовых миграций нет Goose Down ([D-38](../architecture/decisions.md#d-38)). Ревью схемы — [../architecture/ledger-schema-review.md](../architecture/ledger-schema-review.md).
+Статус: **принято для MVP** (этап 2). SQL-фрагменты иллюстративны. В коде миграции `00002_accounts.sql` и `00003_ledger.sql` создают таблицы `accounts` и `ledger` (этап 3.3); `00004_ledger_functions.sql` создаёт шлюзовые функции (этап 3.4, [D-40](../architecture/decisions.md#d-40)); `00005_auth.sql` расширяет `auth` (этап 3.20); `00007_platform_idempotency_outbox.sql` создаёт `platform.idempotency_keys`, `outbox_events`, `inbox_messages` (этап A); `00013_merchants.sql` расширяет `merchants` на Stage F. У финансовых миграций нет Goose Down ([D-38](../architecture/decisions.md#d-38)). Ревью схемы — [../architecture/ledger-schema-review.md](../architecture/ledger-schema-review.md).
 
 Связанные документы: [er-diagram.md](er-diagram.md), [data-integrity.md](data-integrity.md) (CHECK, FK, индексы, права), [concurrency.md](concurrency.md), [../architecture/ledger-model.md](../architecture/ledger-model.md), [../architecture/decisions.md](../architecture/decisions.md).
 
@@ -333,7 +333,12 @@ Append-only: права `SELECT, INSERT` и триггер запрета мут
 - `auth.login_attempts`: append-only (триггер UPDATE/DELETE/TRUNCATE).
 - `auth.rate_limit_counters`: PK `(bucket, counter_key, window_start)`; `bucket` ∈ `LOGIN_EMAIL`/`LOGIN_IP`/`REGISTER_IP`/`REFRESH_IP`; окна 15 минут, без Redis.
 - `auth.action_confirmations`: таблица есть, в MVP пустая; `code_hash` 32 байта.
-- `merchants.api_keys`: хранятся хеш и префикс ключа. `merchants` (кроме выплат) и `notifications` по-прежнему на уровне ER ([er-diagram.md](er-diagram.md)).
+- `merchants.merchants`: юридическое и отображаемое имя, статус, автор создания и durable onboarding key.
+- `merchants.merchant_members`: membership `(merchant_id, user_id)` с ролью `OWNER` / `DEVELOPER` / `VIEWER`; на мерчанта один OWNER. Доступ к конкретному merchant всегда ограничен этой таблицей.
+- `merchants.api_keys`: только `TEST`; SHA-256 от высокоэнтропийного секрета, публичный префикс, allowlisted scopes, issuance key + request hash и `revoked_at`. Секрет показывается только в ответе первой выдачи; повтор issuance key получает конфликт, секрет не переигрывается. `paycore_app` не удаляет ключи и обновляет только `revoked_at`; hash/prefix/scopes неизменяемы.
+- `notifications` остаётся на уровне ER ([er-diagram.md](er-diagram.md)).
+
+Stage F merchant fields and constraints are implemented by `00013_merchants.sql`. The migration backfills existing stub rows before requiring names; every new row must supply both names, creator/onboarding key must be both present or both absent, and the application role cannot insert a merchant without onboarding identity. Its Down refuses to run while merchant memberships, API keys, or merchant-owned accounts exist.
 
 Bootstrap первого ADMIN — будущая Go-команда, не эта миграция.
 
