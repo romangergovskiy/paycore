@@ -10,13 +10,13 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `last_confirmed_main_at` | `2026-12-13T04:51:14Z` (merge of [PR #56](https://github.com/romangergovskiy/paycore/pull/56)) |
 | `current_stage` | F — merchants and API keys |
 | `last_completed_stage` | E — transfers ([PR #55](https://github.com/romangergovskiy/paycore/pull/55)) |
-| `open_prs` | None at last check |
-| `unfinished_work` | Merchant settlement accounts and scoped test API keys |
+| `open_prs` | [#57](https://github.com/romangergovskiy/paycore/pull/57) Stage F merchants and TEST API keys |
+| `unfinished_work` | Stage F implementation awaits independent review and CI |
 | `blockers` | None |
-| `next_task` | Implement merchant onboarding, settlement account, and scoped TEST API keys per [D-22](../architecture/decisions.md#d-22) |
+| `next_task` | Review and verify [PR #57](https://github.com/romangergovskiy/paycore/pull/57), then resolve findings before merge |
 | `user_allowed_next` | `true` for Stage F (user resumed on 2026-12-13) |
-| `status` | `in_progress` |
-| `lock` | branch=`feat/stage-f-merchants-api-keys`, pr=null, retry_count=0, started_at=2026-12-13 |
+| `status` | `review` |
+| `lock` | branch=`feat/stage-f-merchants-api-keys`, pr=57, retry_count=0, started_at=2026-12-13 |
 | `last_check_date` | `2026-12-13` |
 | `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/49068681766 (merge SHA above) |
 
