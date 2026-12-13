@@ -26,6 +26,28 @@ CREATE UNIQUE INDEX uq_merchants_onboarding_key
     ON merchants.merchants (created_by, onboarding_key)
     WHERE created_by IS NOT NULL AND onboarding_key IS NOT NULL;
 
+-- Historical stub rows are backfilled with NULL creator/key. Prevent new
+-- rows from the application role from bypassing the atomic onboarding path.
+-- +goose StatementBegin
+CREATE FUNCTION merchants.require_onboarding_for_app_insert()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF session_user = 'paycore_app'
+       AND (NEW.created_by IS NULL OR NEW.onboarding_key IS NULL) THEN
+        RAISE EXCEPTION 'MERCHANT_ONBOARDING_REQUIRED: use merchant onboarding'
+            USING ERRCODE = '23514', CONSTRAINT = 'ck_merchants_onboarding_required';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+-- +goose StatementEnd
+
+CREATE TRIGGER trg_merchants_require_onboarding
+    BEFORE INSERT ON merchants.merchants
+    FOR EACH ROW EXECUTE FUNCTION merchants.require_onboarding_for_app_insert();
+
 CREATE TABLE merchants.merchant_members (
     merchant_id UUID NOT NULL REFERENCES merchants.merchants (id) ON DELETE RESTRICT,
     user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE RESTRICT,
@@ -123,6 +145,8 @@ $$;
 DROP TRIGGER IF EXISTS trg_api_keys_immutable ON merchants.api_keys;
 DROP FUNCTION IF EXISTS merchants.protect_api_key_hash();
 DROP TABLE IF EXISTS merchants.api_keys;
+DROP TRIGGER IF EXISTS trg_merchants_require_onboarding ON merchants.merchants;
+DROP FUNCTION IF EXISTS merchants.require_onboarding_for_app_insert();
 DROP INDEX IF EXISTS merchants.uq_merchant_members_one_owner;
 DROP INDEX IF EXISTS merchants.ix_merchant_members_user_id;
 DROP TABLE IF EXISTS merchants.merchant_members;

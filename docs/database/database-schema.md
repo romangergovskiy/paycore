@@ -338,7 +338,7 @@ Append-only: права `SELECT, INSERT` и триггер запрета мут
 - `merchants.api_keys`: только `TEST`; SHA-256 от высокоэнтропийного секрета, публичный префикс, allowlisted scopes, issuance key + request hash и `revoked_at`. Секрет показывается только в ответе первой выдачи; повтор issuance key получает конфликт, секрет не переигрывается. `paycore_app` не удаляет ключи и обновляет только `revoked_at`; hash/prefix/scopes неизменяемы.
 - `notifications` остаётся на уровне ER ([er-diagram.md](er-diagram.md)).
 
-Stage F merchant fields and constraints are implemented by `00013_merchants.sql`. The migration backfills existing stub rows before requiring names; every new row must supply both names, and creator/onboarding key must be both present or both absent. Its Down refuses to run while merchant memberships, API keys, or merchant-owned accounts exist.
+Stage F merchant fields and constraints are implemented by `00013_merchants.sql`. The migration backfills existing stub rows before requiring names; every new row must supply both names, creator/onboarding key must be both present or both absent, and the application role cannot insert a merchant without onboarding identity. Its Down refuses to run while merchant memberships, API keys, or merchant-owned accounts exist.
 
 Bootstrap первого ADMIN — будущая Go-команда, не эта миграция.
 
