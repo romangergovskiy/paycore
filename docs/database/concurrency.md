@@ -217,6 +217,7 @@ BEGIN RC;
  L4  суточный лимит покупателя
  L5  lock_account_balances([customer])
      нет средств / лимит / статус → payments CREATED→FAILED, checkout FAILED, payment_attempts(FAILED) → finish
+     повторно проверить срок checkout по wall clock после ожидания блокировок
  L7–L8  post_journal(HOLD_PLACE, hold: PLACE, expires_at = now()+7d): Дт A:2100 / Кт A:2110
        (внутри: L7 вставка holds ACTIVE → L8 журнал и проводки; бакетов нет)
  L8  UPDATE payments SET status='AUTHORIZED', customer_account_id, hold_id, version+1 WHERE id=$p AND status='CREATED'
@@ -232,13 +233,14 @@ BEGIN RC;
  L1  idempotency (scope = магазин)
  L2  SELECT … FROM payments WHERE id=$p FOR UPDATE;   status = AUTHORIZED, иначе 409 INVALID_STATE
      резерв (чтение): status ACTIVE и expires_at > now(), иначе 409 AUTH_EXPIRED
-     комиссия по тарифу на now(): fee >= amount → payment_attempts(CAPTURE, FAILED, FEE_EXCEEDS_PAYMENT),
-       платёж и резерв не меняются → finish (422)                     -- D-27
  L3  accounts (покупатель, магазин) FOR SHARE; оба ACTIVE, иначе payment_attempts(FAILED, ACCOUNT_NOT_ACTIVE) → finish (422)
  L5  lock_account_balances([customer, merchant])
+     проверить срок резерва по wall clock и выбрать действующий тариф;
+     fee >= amount → payment_attempts(CAPTURE, FAILED, FEE_EXCEEDS_PAYMENT), без проводок → finish (422)
  L6–L8  post_journal(HOLD_CAPTURE, hold: CAPTURE): Дт A:2110 amount / Кт MA:2200 amount−fee / Кт 4200 fee
         (внутри: L6 один бакет 4200 → L7 UPDATE holds SET status='CAPTURED'
          WHERE id=$h AND status='ACTIVE' — 0 строк → PC409 → L8 журнал и проводки)
+     повторить проверку срока после шлюза; если срок истёк при ожидании, откатить транзакцию
  L8  UPDATE payments SET status='CAPTURED', captured_amount, fee_amount, fee_tariff_id, version+1
       WHERE id=$p AND status='AUTHORIZED';                           -- CHECK fee_amount < amount
      payment_attempts(SUCCEEDED); history; outbox('payment.captured')

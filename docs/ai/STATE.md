@@ -6,19 +6,19 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 
 | Field | Value |
 |---|---|
-| `last_confirmed_main_sha` | `5be31a5c589bb904526f02dc803b2f66a1170d54` |
-| `last_confirmed_main_at` | `2026-12-13T05:51:22Z` (merge of [PR #57](https://github.com/romangergovskiy/paycore/pull/57)) |
-| `current_stage` | G — checkout (not started; waiting for user approval) |
+| `last_confirmed_main_sha` | `96c5c8f25e43a129aa6813d8d1414ab6d50cb60c` |
+| `last_confirmed_main_at` | `2026-12-15T07:48:57Z` (README revert) |
+| `current_stage` | G — checkout |
 | `last_completed_stage` | F — merchants and API keys ([PR #57](https://github.com/romangergovskiy/paycore/pull/57) MERGED) |
-| `open_prs` | None |
-| `unfinished_work` | Stage G is not started; wait for explicit user approval. Q-13b continues to block Stage H refunds. |
-| `blockers` | Q-13b blocks Stage H refunds; Stage G awaits user approval. |
-| `next_task` | Wait for user approval before starting Stage G checkout/capture/void/expire. |
-| `user_allowed_next` | `false` |
-| `status` | `idle` |
-| `lock` | `null` |
-| `last_check_date` | `2026-12-13` |
-| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/49073694402 (`headSha` = `5be31a5c589bb904526f02dc803b2f66a1170d54`) |
+| `open_prs` | [#61](https://github.com/romangergovskiy/paycore/pull/61) Stage G draft |
+| `unfinished_work` | Stage G draft implements payment creation, checkout token replay, buyer confirmation with HOLD_PLACE, full capture, cancellation/void, bounded checkout/hold expiration, and authenticated HTTP. Draft needs independent review and required CI. |
+| `blockers` | Q-13b blocks Stage H refunds. |
+| `next_task` | Continue `feat/stage-g-checkout`: verify and independently review Stage G; financial merge requires human approval. The recurring worker is Stage J. |
+| `user_allowed_next` | `true` for Stage G |
+| `status` | `in_progress` |
+| `lock` | branch=`feat/stage-g-checkout`, pr=61, retry_count=3, started_at=2026-12-15 |
+| `last_check_date` | `2026-12-15` |
+| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/49491398529 (`headSha` = `96c5c8f25e43a129aa6813d8d1414ab6d50cb60c`) |
 
 ## What is on `main` (code facts)
 

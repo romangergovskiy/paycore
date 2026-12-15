@@ -678,14 +678,16 @@ Transfers
 
 Payments
 
-| Метод | Endpoint                   | Назначение       |
-| ----- | -------------------------- | ---------------- |
-| POST  | `/payments`                | Создание платежа |
-| POST  | `/payments/{id}/authorize` | Авторизация      |
-| POST  | `/payments/{id}/capture`   | Подтверждение    |
-| POST  | `/payments/{id}/cancel`    | Отмена           |
-| POST  | `/payments/{id}/refunds`   | Возврат          |
-| GET   | `/payments/{id}`           | Информация       |
+| Метод | Endpoint | Доступ |
+| ----- | ----- | ----- |
+| POST | `/api/v1/payments` | TEST-ключ магазина, `payments:create` |
+| GET | `/api/v1/payments/{id}` | TEST-ключ своего магазина, `payments:read` |
+| POST | `/api/v1/payments/{id}/capture` | TEST-ключ своего магазина, `payments:capture` |
+| POST | `/api/v1/payments/{id}/cancel` | TEST-ключ своего магазина, `payments:cancel` |
+| GET | `/api/v1/checkout/{id}` | Активная CUSTOMER-сессия и `X-Checkout-Token` |
+| POST | `/api/v1/checkout/{id}/confirm` | Активная CUSTOMER-сессия, `X-Checkout-Token`, свой счёт |
+| POST | `/api/v1/payments/{id}/refunds` | Отложено до этапа H |
+
 
 Merchants
 
@@ -717,38 +719,20 @@ GET    /admin/reconciliation/runs
 
 ### Пример создания платежа
 
-```
+Обработчики Stage G включаются отдельным ключом HMAC через `PAYCORE_CHECKOUT_KEYS` (см. `.env.example`). Без него маршруты не публикуются. Новые запросы авторизуются только действующим TEST-ключом; роль пользователя или JWT магазина не заменяет API-ключ.
+
+```http
 POST /api/v1/payments
-Authorization: Bearer <token>
+Authorization: Bearer <merchant-test-key>
 Idempotency-Key: order-123-payment-001
 Content-Type: application/json
+
+{"amount":500000,"currency":"RUB","description":"Order #123"}
 ```
 
-```
-{
-  "merchant_id": "uuid",
-  "account_id": "uuid",
-  "amount": 500000,
-  "currency": "RUB",
-  "description": "Order #123"
-}
-```
+Ответ `201` содержит `id`, `status`, `amount`, `currency`, `expires_at` и относительный `checkout_url` вида `/checkout/{id}#token=…`. 500000 копеек — 5000 рублей. Магазин не передаёт `merchant_id` или счёт покупателя. Интерфейс checkout (Stage M) читает фрагмент, удаляет его из адресной строки и отправляет токен в заголовке `X-Checkout-Token`, не в query string. Для подтверждения передаются Bearer JWT покупателя, `Idempotency-Key` и JSON `{"account_id":"uuid"}`. Capture и cancel требуют `Idempotency-Key` и не принимают поля тела. Срок checkout задаёт `PAYCORE_CHECKOUT_SESSION_TTL` (по умолчанию `30m`), срок резерва задаёт `PAYCORE_CHECKOUT_HOLD_TTL` (по умолчанию `168h`). Новые значения применяются к новым сессиям и резервам. Таймер фонового вызова истечения относится к Stage J.
 
-Ответ:
-
-```
-{
-  "id": "uuid",
-  "status": "CREATED",
-  "amount": 500000,
-  "currency": "RUB",
-  "created_at": "2026-11-03T10:00:00Z"
-}
-```
-
-В этом примере 500000 — это 5000 рублей в копейках.
-
-Для повторного запроса с тем же ключом и тем же содержимым вернём результат первоначальной операции, а не создадим новый платёж. При несовпадении содержимого вернём конфликт.
+Повтор запроса с таким же ключом и тем же содержимым вернёт исходный результат, включая тот же checkout-токен при повторе создания. При несовпадении содержимого API возвращает конфликт.
 
 ## 6. Frontend — полноценный интерфейс
 
