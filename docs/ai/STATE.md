@@ -10,13 +10,13 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `last_confirmed_main_at` | `2026-12-15T07:48:57Z` (README revert) |
 | `current_stage` | G — checkout |
 | `last_completed_stage` | F — merchants and API keys ([PR #57](https://github.com/romangergovskiy/paycore/pull/57) MERGED) |
-| `open_prs` | None |
+| `open_prs` | [#61](https://github.com/romangergovskiy/paycore/pull/61) Stage G draft |
 | `unfinished_work` | Stage G foundation implements payment creation and checkout token replay in the store. HTTP, confirmation, capture, void and expiration remain. |
 | `blockers` | Q-13b blocks Stage H refunds. |
 | `next_task` | Continue `feat/stage-g-checkout`: add authenticated HTTP and checkout confirmation with HOLD_PLACE, then capture, void and expiration. |
 | `user_allowed_next` | `true` for Stage G |
 | `status` | `in_progress` |
-| `lock` | branch=`feat/stage-g-checkout`, retry_count=0, started_at=2026-12-15 |
+| `lock` | branch=`feat/stage-g-checkout`, pr=61, retry_count=1, started_at=2026-12-15 |
 | `last_check_date` | `2026-12-15` |
 | `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/49491398529 (`headSha` = `96c5c8f25e43a129aa6813d8d1414ab6d50cb60c`) |
 

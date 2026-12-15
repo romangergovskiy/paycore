@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -14,7 +15,9 @@ import (
 )
 
 func TestMerchantsHTTPPostgres(t *testing.T) {
-	ctx, c := startMigrated(t)
+	ctx, c := startMigratedWith(t, func(ctx context.Context, dsn string) error {
+		return UpTo(ctx, dsn, 13)
+	})
 	app := mustConnect(t, ctx, c.app)
 	defer app.Close(ctx)
 	owner := mustConnect(t, ctx, c.owner)
