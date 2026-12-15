@@ -22,7 +22,7 @@ const PaymentConfirmEndpoint = payments.ConfirmEndpoint
 
 type PaymentConfirmCommand = payments.ConfirmCommand
 
-func NewPaymentConfirmer(db beginner) func(context.Context, PaymentConfirmCommand, string) (idempotency.Result, error) {
+func NewPaymentConfirmer(db beginner, holdTTL time.Duration) func(context.Context, PaymentConfirmCommand, string) (idempotency.Result, error) {
 	return func(ctx context.Context, cmd PaymentConfirmCommand, key string) (idempotency.Result, error) {
 		if cmd.PaymentID == uuid.Nil || cmd.UserID == uuid.Nil || cmd.AccountID == uuid.Nil || len(cmd.Token) != 43 {
 			return idempotency.Result{}, apperror.New(apperror.KindInvalid, apperror.CodeInvalidRequest, "Invalid checkout request.")
@@ -35,7 +35,7 @@ func NewPaymentConfirmer(db beginner) func(context.Context, PaymentConfirmComman
 		err := RetryTx(ctx, db, func(ctx context.Context, tx pgx.Tx) error {
 			var err error
 			result, err = ExecuteIdempotent(ctx, tx, req, func(ctx context.Context) (idempotency.Response, error) {
-				return confirmPayment(ctx, tx, cmd)
+				return confirmPayment(ctx, tx, cmd, holdTTL)
 			})
 			return err
 		})
@@ -57,7 +57,7 @@ type checkoutConfirmation struct {
 	expires        time.Time
 }
 
-func confirmPayment(ctx context.Context, tx pgx.Tx, cmd PaymentConfirmCommand) (idempotency.Response, error) {
+func confirmPayment(ctx context.Context, tx pgx.Tx, cmd PaymentConfirmCommand, holdTTL time.Duration) (idempotency.Response, error) {
 	var p checkoutConfirmation
 	// L2: serialize all payment transitions before taking the checkout lock.
 	err := tx.QueryRow(ctx, `
@@ -144,7 +144,7 @@ func confirmPayment(ctx context.Context, tx pgx.Tx, cmd PaymentConfirmCommand) (
 	if err != nil {
 		return idempotency.Response{}, err
 	}
-	expires := p.now.Add(7 * 24 * time.Hour)
+	expires := p.now.Add(holdTTL)
 	if err := postCheckoutHold(ctx, tx, lg, cmd, p.amount, holdID, p.now, expires); err != nil {
 		return idempotency.Response{}, err
 	}

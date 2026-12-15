@@ -55,6 +55,7 @@ func TestLoadDefaults(t *testing.T) {
 		},
 		Auth:            Auth{JWTSecret: testJWTSecret},
 		Accounts:        Accounts{CursorSecret: testCursorKey},
+		Checkout:        Checkout{SessionTTL: 30 * time.Minute, HoldTTL: 168 * time.Hour},
 		ShutdownTimeout: 20 * time.Second,
 	}
 	if !reflect.DeepEqual(cfg, want) {
@@ -256,6 +257,21 @@ func TestCheckoutKeys(t *testing.T) {
 		"1:" + encode(0), "1:invalid-secret-for-test", "1:" + encode('a') + ",", "2147483648:" + encode('a')} {
 		if _, err := Load(withRequiredSecrets(varCheckoutKeys + "=" + raw)); !errors.Is(err, ErrInvalid) || strings.Contains(err.Error(), raw) {
 			t.Fatal("bad checkout keyring was accepted or its content appeared in an error")
+		}
+	}
+}
+
+func TestCheckoutTTL(t *testing.T) {
+	cfg, err := Load(withRequiredSecrets(varCheckoutSessionTTL+"=45m", varCheckoutHoldTTL+"=48h"))
+	if err != nil || cfg.Checkout.SessionTTL != 45*time.Minute || cfg.Checkout.HoldTTL != 48*time.Hour {
+		t.Fatalf("checkout TTL overrides: session=%v hold=%v err=%v", cfg.Checkout.SessionTTL, cfg.Checkout.HoldTTL, err)
+	}
+	for _, name := range []string{varCheckoutSessionTTL, varCheckoutHoldTTL} {
+		for _, raw := range []string{"0s", "-1s", "1ms", "invalid"} {
+			_, err := Load(withRequiredSecrets(name + "=" + raw))
+			if !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), name) {
+				t.Errorf("%s=%s: expected configuration error, got %v", name, raw, err)
+			}
 		}
 	}
 }

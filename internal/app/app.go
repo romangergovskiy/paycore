@@ -137,10 +137,10 @@ func Run(ctx context.Context, environ []string, logOut io.Writer) error {
 		if checkoutTokens.ActiveVersion() != 0 {
 			paymentshttp.Mount(srv, auth.parser, auth.read, paymentshttp.Endpoints{
 				Authorize: postgres.NewPaymentKeyAuthorizer(pool),
-				Create:    postgres.NewPaymentCreator(pool, checkoutTokens),
+				Create:    postgres.NewPaymentCreator(pool, checkoutTokens, cfg.Checkout.SessionTTL),
 				Get:       postgres.NewPaymentReader(pool),
 				Checkout:  postgres.NewCheckoutReader(pool),
-				Confirm:   postgres.NewPaymentConfirmer(pool),
+				Confirm:   postgres.NewPaymentConfirmer(pool, cfg.Checkout.HoldTTL),
 				Capture:   postgres.NewPaymentCapturer(pool),
 				Cancel:    postgres.NewPaymentCanceller(pool),
 			})

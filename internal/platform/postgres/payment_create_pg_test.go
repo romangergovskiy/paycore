@@ -10,6 +10,7 @@ import (
 
 	"github.com/romangergovskiy/paycore/internal/merchants"
 	"github.com/romangergovskiy/paycore/internal/payments"
+	"github.com/romangergovskiy/paycore/internal/platform/config"
 	"github.com/romangergovskiy/paycore/internal/platform/idempotency"
 )
 
@@ -39,16 +40,16 @@ func TestPaymentLifecyclePostgres(t *testing.T) {
 	cmd := PaymentCreateCommand{MerchantID: *onboard.Response.ResourceID, Amount: 10000}
 	scope := idempotency.MerchantScope(cmd.MerchantID)
 	req := demoRequest(t, scope, PaymentCreateEndpoint, "once", `{"amount":10000}`)
-	created, err := NewPaymentCreator(app, before)(ctx, cmd, req)
+	created, err := NewPaymentCreator(app, before, config.DefaultCheckoutSessionTTL)(ctx, cmd, req)
 	if err != nil || created.Result.Response.Status != http.StatusCreated || created.Token == "" {
 		t.Fatalf("payment creation returned status %d: %v", created.Result.Response.Status, err)
 	}
-	replay, err := NewPaymentCreator(app, after)(ctx, cmd, req)
+	replay, err := NewPaymentCreator(app, after, config.DefaultCheckoutSessionTTL)(ctx, cmd, req)
 	if err != nil || !replay.Result.Replayed || replay.Token != created.Token ||
 		!bytes.Equal(replay.Result.Response.Body, created.Result.Response.Body) {
 		t.Fatalf("payment replay differs after key rotation: %v", err)
 	}
-	if _, err := NewPaymentCreator(app, after)(ctx, cmd,
+	if _, err := NewPaymentCreator(app, after, config.DefaultCheckoutSessionTTL)(ctx, cmd,
 		demoRequest(t, scope, PaymentCreateEndpoint, "once", `{"amount":20000}`)); !errors.Is(err, idempotency.ErrKeyReused) {
 		t.Fatalf("changed body should conflict: %v", err)
 	}
@@ -74,7 +75,7 @@ func TestPaymentLifecyclePostgres(t *testing.T) {
 	buyer := insertUser(t, ctx, owner)
 	buyerAccount := mustOpen(t, ctx, NewAccountUoW(app), buyer, "PC-CHECKOUT-BUYER")
 	topupOpened(t, ctx, app, buyerAccount, 20000)
-	confirm := NewPaymentConfirmer(app)
+	confirm := NewPaymentConfirmer(app, config.DefaultCheckoutHoldTTL)
 	confirmation := PaymentConfirmCommand{PaymentID: id, UserID: buyer, AccountID: buyerAccount.Account.ID, Token: created.Token}
 
 	badToken := confirmation
@@ -114,7 +115,7 @@ func TestPaymentLifecyclePostgres(t *testing.T) {
 	}
 
 	cmd.Amount = 15000
-	unfunded, err := NewPaymentCreator(app, before)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "unfunded", `{"amount":15000}`))
+	unfunded, err := NewPaymentCreator(app, before, config.DefaultCheckoutSessionTTL)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "unfunded", `{"amount":15000}`))
 	if err != nil || unfunded.Result.Response.Status != http.StatusCreated {
 		t.Fatalf("create unfunded payment: %v", err)
 	}
@@ -163,7 +164,7 @@ func TestPaymentLifecyclePostgres(t *testing.T) {
 		t.Fatalf("capture balances: merchant=%d captured=%d fee=%d reserved=%d hold=%s", merchantBalance, capturedAmount, fee, holdBalance, holdStatus)
 	}
 	cmd.Amount = 10000
-	next, err := NewPaymentCreator(app, before)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "tariff", `{"amount":10000}`))
+	next, err := NewPaymentCreator(app, before, config.DefaultCheckoutSessionTTL)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "tariff", `{"amount":10000}`))
 	if err != nil || next.Result.Response.Status != http.StatusCreated {
 		t.Fatalf("create payment under original tariff: %v", err)
 	}
@@ -201,12 +202,12 @@ func TestPaymentLifecyclePostgres(t *testing.T) {
 	}
 
 	// Simulate a checkout expiring while confirmation waits on an account lock.
-	expiring, err := NewPaymentCreator(app, before)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "expiring", `{"amount":10000}`))
+	expiring, err := NewPaymentCreator(app, before, config.DefaultCheckoutSessionTTL)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "expiring", `{"amount":10000}`))
 	if err != nil || expiring.Result.Response.Status != http.StatusUnprocessableEntity {
 		t.Fatalf("the new tariff must reject a payment of the same size: %v", err)
 	}
 	cmd.Amount = 20000
-	expiring, err = NewPaymentCreator(app, before)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "expiring-large", `{"amount":20000}`))
+	expiring, err = NewPaymentCreator(app, before, config.DefaultCheckoutSessionTTL)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "expiring-large", `{"amount":20000}`))
 	if err != nil || expiring.Result.Response.Status != http.StatusCreated {
 		t.Fatalf("create expiring checkout: %v", err)
 	}

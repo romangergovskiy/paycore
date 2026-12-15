@@ -64,9 +64,16 @@ type Accounts struct {
 
 // Checkout is disabled when no dedicated keyring is configured.
 type Checkout struct {
-	Active int
-	Keys   map[int][32]byte
+	Active     int
+	Keys       map[int][32]byte
+	SessionTTL time.Duration
+	HoldTTL    time.Duration
 }
+
+const (
+	DefaultCheckoutSessionTTL = 30 * time.Minute
+	DefaultCheckoutHoldTTL    = 7 * 24 * time.Hour
+)
 
 // Postgres holds pool and DSN settings. The API uses DSN (paycore_app).
 // MigrateDSN, AdminDSN and ReadonlyDSN are for cmd/migrate and tests.
@@ -126,6 +133,8 @@ const (
 	varAuthJWTSecret        = prefix + "AUTH_JWT_SECRET"
 	varAccountsCursorSecret = prefix + "ACCOUNTS_CURSOR_SECRET"
 	varCheckoutKeys         = prefix + "CHECKOUT_KEYS"
+	varCheckoutSessionTTL   = prefix + "CHECKOUT_SESSION_TTL"
+	varCheckoutHoldTTL      = prefix + "CHECKOUT_HOLD_TTL"
 )
 
 const (
@@ -139,6 +148,7 @@ var known = []string{
 	varPostgresDSN, varPostgresMigrate, varPostgresAdmin, varPostgresReadonly,
 	varPostgresMaxConns, varPostgresMinConns, varPostgresLifetime, varPostgresIdle,
 	varPostgresLock, varPostgresStmt, varAuthJWTSecret, varAccountsCursorSecret, varSimulatorEnabled, varCheckoutKeys,
+	varCheckoutSessionTTL, varCheckoutHoldTTL,
 }
 
 // Load builds a Config from environ, given in the os.Environ "KEY=value" form.
@@ -213,6 +223,8 @@ func Load(environ []string) (Config, error) {
 	}
 	cfg.Accounts.CursorSecret = p.cursorKey(varAccountsCursorSecret)
 	cfg.Checkout = p.checkoutKeys(cfg.Auth.JWTSecret, cfg.Accounts.CursorSecret)
+	cfg.Checkout.SessionTTL = p.checkoutTTL(varCheckoutSessionTTL, DefaultCheckoutSessionTTL)
+	cfg.Checkout.HoldTTL = p.checkoutTTL(varCheckoutHoldTTL, DefaultCheckoutHoldTTL)
 
 	var unknown []string
 	for k := range vars {
@@ -293,6 +305,14 @@ func (p *parser) checkoutKeys(jwtSecret, cursorSecret string) Checkout {
 		}
 	}
 	return cfg
+}
+
+func (p *parser) checkoutTTL(name string, fallback time.Duration) time.Duration {
+	d := p.duration(name, fallback)
+	if d > 0 && d < time.Second {
+		p.fail(name, "must be at least 1s")
+	}
+	return d
 }
 
 func (p *parser) duration(name string, def time.Duration) time.Duration {

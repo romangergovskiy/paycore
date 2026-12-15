@@ -10,6 +10,7 @@ import (
 
 	"github.com/romangergovskiy/paycore/internal/merchants"
 	"github.com/romangergovskiy/paycore/internal/payments"
+	"github.com/romangergovskiy/paycore/internal/platform/config"
 	"github.com/romangergovskiy/paycore/internal/platform/idempotency"
 )
 
@@ -34,8 +35,8 @@ func TestPaymentCancellationPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	create := NewPaymentCreator(app, keys)
-	confirm := NewPaymentConfirmer(app)
+	create := NewPaymentCreator(app, keys, config.DefaultCheckoutSessionTTL)
+	confirm := NewPaymentConfirmer(app, config.DefaultCheckoutHoldTTL)
 	cancel := NewPaymentCanceller(app)
 	expire := NewPaymentExpirer(app)
 	newPayment := func(key string, authorize bool) uuid.UUID {

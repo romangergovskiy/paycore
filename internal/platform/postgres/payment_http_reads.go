@@ -18,7 +18,7 @@ import (
 )
 
 // NewPaymentKeyAuthorizer looks up the public key prefix and validates the
-// secret digest, live revocation status, merchant status and exact scope.
+// secret digest, expiration, live revocation status, merchant status and exact scope.
 func NewPaymentKeyAuthorizer(db execQueryer) payments.AuthorizeMerchant {
 	return func(ctx context.Context, key, scope string) (uuid.UUID, error) {
 		invalid := apperror.New(apperror.KindUnauthorized, "INVALID_API_KEY", "Invalid merchant API key.")
@@ -39,7 +39,8 @@ func NewPaymentKeyAuthorizer(db execQueryer) payments.AuthorizeMerchant {
 		var scopes []string
 		err := db.QueryRow(ctx, `SELECT k.merchant_id,k.key_hash,k.scopes FROM merchants.api_keys k
    JOIN merchants.merchants m ON m.id=k.merchant_id
-   WHERE k.key_prefix=$1 AND k.mode='TEST' AND k.revoked_at IS NULL AND m.status='ACTIVE'`, key[:prefixLen]).
+   WHERE k.key_prefix=$1 AND k.mode='TEST' AND k.revoked_at IS NULL AND m.status='ACTIVE'
+   AND (k.expires_at IS NULL OR k.expires_at > statement_timestamp())`, key[:prefixLen]).
 			Scan(&merchant, &stored, &scopes)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return uuid.Nil, invalid

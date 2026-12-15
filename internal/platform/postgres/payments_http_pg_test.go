@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -33,7 +34,9 @@ func TestPaymentsHTTPPostgres(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := newAccountsHTTPEnv(t, ctx, pool, tokens)
+	const sessionTTL = 45 * time.Minute
+	const holdTTL = 48 * time.Hour
+	env := newAccountsHTTPEnv(t, ctx, pool, checkoutHTTPConfig{tokens: tokens, sessionTTL: sessionTTL, holdTTL: holdTTL})
 	login := func(name string) httpCreds {
 		t.Helper()
 		email := pgEmail(t, name)
@@ -126,6 +129,12 @@ func TestPaymentsHTTPPostgres(t *testing.T) {
 	if err := json.Unmarshal(created.Body.Bytes(), &data); err != nil || data.ID == uuid.Nil {
 		t.Fatal("payment id unavailable")
 	}
+	var ttlSeconds int64
+	if err := app.QueryRow(ctx, `
+		SELECT extract(epoch FROM expires_at - created_at)::bigint FROM payments.checkout_sessions WHERE payment_id = $1`,
+		data.ID).Scan(&ttlSeconds); err != nil || ttlSeconds != int64(sessionTTL/time.Second) {
+		t.Fatalf("checkout TTL = %ds, err=%v", ttlSeconds, err)
+	}
 	checkoutURL, err := url.Parse(data.CheckoutURL)
 	if err != nil || checkoutURL.IsAbs() || checkoutURL.RawQuery != "" || checkoutURL.Path != "/checkout/"+data.ID.String() || !strings.HasPrefix(checkoutURL.Fragment, "token=") {
 		t.Fatal("checkout credential must be delivered in the URL fragment")
@@ -142,9 +151,24 @@ func TestPaymentsHTTPPostgres(t *testing.T) {
 	if strings.Contains(read.Body.String(), token) || strings.Contains(read.Body.String(), account.Account.ID.String()) {
 		t.Fatal("merchant read exposed checkout token or customer account")
 	}
+	expiringKey := issue(shopOwner, shop, "expiring", "payments:read")
+	if _, err := owner.Exec(ctx, `UPDATE merchants.api_keys SET expires_at = statement_timestamp() + interval '1 hour' WHERE id = $1`, expiringKey.ID); err != nil {
+		t.Fatal(err)
+	}
+	check(request("GET", paymentPath, expiringKey.Secret, "", "", ""), 200, "")
+	if _, err := owner.Exec(ctx, `UPDATE merchants.api_keys SET expires_at = created_at + interval '1 microsecond' WHERE id = $1`, expiringKey.ID); err != nil {
+		t.Fatal(err)
+	}
+	check(request("GET", paymentPath, expiringKey.Secret, "", "", ""), 401, "INVALID_API_KEY")
 	check(request("POST", checkoutPath+"/confirm", other.AccessToken, "wrong-owner", token, fmt.Sprintf(`{"account_id":%q}`, account.Account.ID)), 404, "ACCOUNT_NOT_FOUND")
 	confirmBody := fmt.Sprintf(`{"account_id":%q}`, account.Account.ID)
 	check(request("POST", checkoutPath+"/confirm", buyer.AccessToken, "confirm", token, confirmBody), 200, "")
+	if err := app.QueryRow(ctx, `
+		SELECT extract(epoch FROM h.expires_at - p.authorized_at)::bigint
+		FROM payments.payments p JOIN ledger.holds h ON h.id = p.hold_id WHERE p.id = $1`,
+		data.ID).Scan(&ttlSeconds); err != nil || ttlSeconds != int64(holdTTL/time.Second) {
+		t.Fatalf("hold TTL = %ds, err=%v", ttlSeconds, err)
+	}
 	assertLedgerInvariants(t, ctx, app)
 	confirmReplay := request("POST", checkoutPath+"/confirm", buyer.AccessToken, "confirm", token, confirmBody)
 	check(confirmReplay, 200, "")

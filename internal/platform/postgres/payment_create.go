@@ -26,7 +26,7 @@ const PaymentCreateEndpoint = payments.CreateEndpoint
 type PaymentCreateResult = payments.CreateResult
 type PaymentCreateCommand = payments.CreateCommand
 
-func NewPaymentCreator(db beginner, tokens payments.CheckoutTokens) func(context.Context, PaymentCreateCommand, idempotency.Request) (PaymentCreateResult, error) {
+func NewPaymentCreator(db beginner, tokens payments.CheckoutTokens, sessionTTL time.Duration) func(context.Context, PaymentCreateCommand, idempotency.Request) (PaymentCreateResult, error) {
 	return func(ctx context.Context, cmd PaymentCreateCommand, req idempotency.Request) (PaymentCreateResult, error) {
 		var result PaymentCreateResult
 		if cmd.MerchantID == uuid.Nil || cmd.Amount < 1 || cmd.Amount > 100000000000000 ||
@@ -40,7 +40,7 @@ func NewPaymentCreator(db beginner, tokens payments.CheckoutTokens) func(context
 			result = PaymentCreateResult{}
 			var err error
 			result.Result, err = ExecuteIdempotent(ctx, tx, req, func(ctx context.Context) (idempotency.Response, error) {
-				return createPayment(ctx, tx, tokens, cmd, req.Key)
+				return createPayment(ctx, tx, tokens, cmd, req.Key, sessionTTL)
 			})
 			if err != nil || result.Result.Response.Status != http.StatusCreated {
 				return err
@@ -78,7 +78,7 @@ func NewPaymentCreator(db beginner, tokens payments.CheckoutTokens) func(context
 	}
 }
 
-func createPayment(ctx context.Context, tx pgx.Tx, tokens payments.CheckoutTokens, cmd PaymentCreateCommand, key string) (idempotency.Response, error) {
+func createPayment(ctx context.Context, tx pgx.Tx, tokens payments.CheckoutTokens, cmd PaymentCreateCommand, key string, sessionTTL time.Duration) (idempotency.Response, error) {
 	var seen bool
 	if err := tx.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM payments.payments WHERE merchant_id = $1 AND idempotency_key = $2)
@@ -137,7 +137,7 @@ func createPayment(ctx context.Context, tx pgx.Tx, tokens payments.CheckoutToken
 		return idempotency.Response{}, err
 	}
 	digest := sha256.Sum256([]byte(token))
-	expires := now.Add(30 * time.Minute)
+	expires := now.Add(sessionTTL)
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO payments.payments (id, merchant_id, merchant_account_id, amount, currency, status, idempotency_key, description)
 		VALUES ($1, $2, $3, $4, 'RUB', 'CREATED', $5, $6)
