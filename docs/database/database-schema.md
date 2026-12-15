@@ -196,10 +196,13 @@ PK `(ledger_account_id, snapshot_date)`; `debit_total`, `credit_total`, `balance
 | id | UUID | PK |
 | payment_id | UUID NN | FK, UNIQUE |
 | token_hash | BYTEA NN | UNIQUE; хранится только хеш токена |
+| token_key_version | INTEGER NN | Версия отдельного ключа HMAC для повтора ответа по D-07 |
 | status | TEXT NN | `ACTIVE`, `CONFIRMED`, `FAILED`, `CANCELLED`, `EXPIRED` |
 | customer_user_id | UUID | кто подтвердил |
 | expires_at | TIMESTAMPTZ NN | `created_at + 30 мин` ([D-32](../architecture/decisions.md#d-32)) |
 | created_at, confirmed_at | TIMESTAMPTZ | |
+
+Для создания checkout сервер выводит токен через HMAC-SHA-256 от ID платежа с отдельным ключом. В транзакции сохраняются только хеш токена, версия ключа и ответ без URL. После коммита HTTP собирает URL из токена, вычисленного для сохранённой версии. Повтор с тем же телом и ключом идемпотентности возвращает исходный URL в течение окна D-07. Предыдущий ключ остаётся доступным минимум 24 часа после завершения выдачи этой версией. После очистки HTTP-записи бессрочный бизнес-ключ предотвращает повторное создание платежа.
 
 ### `payment_attempts`
 

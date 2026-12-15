@@ -103,7 +103,7 @@ func TestMigrationsAndRoles(t *testing.T) {
 		t.Fatalf("up: %v", err)
 	}
 	v, err := CurrentVersion(ctx, c.owner)
-	if err != nil || v != 13 {
+	if err != nil || v != 14 {
 		t.Fatalf("version after up = %d, %v", v, err)
 	}
 	assertSchemaInfo(t, ctx, c.app, true)
@@ -118,7 +118,7 @@ func TestMigrationsAndRoles(t *testing.T) {
 			t.Fatalf("up: %v", err)
 		}
 		v2, err := CurrentVersion(ctx, c2.owner)
-		if err != nil || v2 != 13 {
+		if err != nil || v2 != 14 {
 			t.Fatalf("version after up = %d, %v", v2, err)
 		}
 		assertSchemaInfo(t, ctx, c2.app, true)
@@ -153,6 +153,19 @@ func TestMigrationsAndRoles(t *testing.T) {
 		if _, err := conn.Exec(ctx, `SELECT * FROM goose_db_version`); err == nil {
 			t.Error("app read goose_db_version in public")
 		}
+	})
+
+	t.Run("payment identity, checkout hash and history are protected", func(t *testing.T) {
+		app := mustConnect(t, ctx, c.app)
+		defer app.Close(ctx)
+		mustFail(t, ctx, app, `UPDATE payments.payments SET amount = 1 WHERE false`)
+		mustFail(t, ctx, app, `UPDATE payments.checkout_sessions SET token_hash = ''::bytea WHERE false`)
+		mustFail(t, ctx, app, `DELETE FROM payments.payment_attempts WHERE false`)
+		mustFail(t, ctx, app, `DELETE FROM payments.payment_status_history WHERE false`)
+
+		owner := mustConnect(t, ctx, c.owner)
+		defer owner.Close(ctx)
+		mustFail(t, ctx, owner, `TRUNCATE payments.payment_status_history`)
 	})
 
 	t.Run("paycore_readonly cannot write", func(t *testing.T) {
@@ -305,8 +318,8 @@ func assertFinancialSchemas(t *testing.T, ctx context.Context, dsn string, wantA
 		}
 		found[n] = true
 	}
-	if found["payments"] {
-		t.Fatalf("out-of-scope schemas present: %v", found)
+	if found["payments"] != wantAccountsLedger {
+		t.Fatalf("payments schema presence mismatch: %v", found)
 	}
 	if found["limits"] != wantAccountsLedger || found["simulator"] != wantAccountsLedger || found["commissions"] != wantAccountsLedger || found["transfers"] != wantAccountsLedger {
 		t.Fatalf("limits/simulator/commissions/transfers schema presence mismatch: %v", found)
