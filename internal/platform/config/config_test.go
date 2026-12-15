@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"log/slog"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -56,7 +57,7 @@ func TestLoadDefaults(t *testing.T) {
 		Accounts:        Accounts{CursorSecret: testCursorKey},
 		ShutdownTimeout: 20 * time.Second,
 	}
-	if cfg != want {
+	if !reflect.DeepEqual(cfg, want) {
 		t.Errorf("defaults:\n got %+v\nwant %+v", cfg, want)
 	}
 }
@@ -240,5 +241,21 @@ func TestLoadRejectsBootstrapAdminVars(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), password) {
 		t.Fatal("error leaked bootstrap password")
+	}
+}
+
+func TestCheckoutKeys(t *testing.T) {
+	encode := func(v byte) string { return base64.StdEncoding.EncodeToString([]byte(strings.Repeat(string(v), 32))) }
+	good := varCheckoutKeys + "=2:" + encode('b') + ",1:" + encode('a')
+	cfg, err := Load(withRequiredSecrets(good))
+	if err != nil || cfg.Checkout.Active != 2 || cfg.Checkout.Keys[1][0] != 'a' || cfg.Checkout.Keys[2][0] != 'b' {
+		t.Fatalf("valid versioned checkout keyring was rejected")
+	}
+	for _, raw := range []string{"1:" + encode('a') + ",1:" + encode('b'), "1:" + encode('a') + ",2:" + encode('a'), "0:" + encode('a'),
+		"1:" + testCursorSecretB64(), "1:" + base64.StdEncoding.EncodeToString([]byte(testJWTSecret)),
+		"1:" + encode(0), "1:invalid-secret-for-test", "1:" + encode('a') + ",", "2147483648:" + encode('a')} {
+		if _, err := Load(withRequiredSecrets(varCheckoutKeys + "=" + raw)); !errors.Is(err, ErrInvalid) || strings.Contains(err.Error(), raw) {
+			t.Fatal("bad checkout keyring was accepted or its content appeared in an error")
+		}
 	}
 }

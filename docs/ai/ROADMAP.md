@@ -18,7 +18,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | **D** Fees + `DAILY_OUTGOING` | **Done** | [PR #54](https://github.com/romangergovskiy/paycore/pull/54) merged and main verified. |
 | **E** Transfers | **Done** | [PR #55](https://github.com/romangergovskiy/paycore/pull/55) merged and main verified. Synchronous own-account and P2P transfers per [Q-16](../architecture/open-questions.md#q-16). |
 | **F** Merchants + API keys | **Done** | [PR #57](https://github.com/romangergovskiy/paycore/pull/57) merged and main verified. |
-| **G** Checkout / capture / void / expire | Not started | After A, C, D, F. |
+| **G** Checkout / capture / void / expire | In progress | Draft PR #61; merge requires independent review and approval. |
 | **H** Refunds | Not started | Q-13b still open. |
 | **I** Payouts | Not started | |
 | **J** `cmd/worker`, webhooks, notify | Not started | Relay contract exists in A; worker is J. |

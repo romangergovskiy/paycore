@@ -11,12 +11,13 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/romangergovskiy/paycore/internal/ledger"
+	"github.com/romangergovskiy/paycore/internal/payments"
 	"github.com/romangergovskiy/paycore/internal/platform/apperror"
 	"github.com/romangergovskiy/paycore/internal/platform/idempotency"
 	"github.com/romangergovskiy/paycore/internal/platform/outbox"
 )
 
-const PaymentCancelEndpoint = "POST /api/v1/payments/{id}/cancel"
+const PaymentCancelEndpoint = payments.CancelEndpoint
 
 // NewPaymentCanceller expects a merchant identity from a scoped TEST API key.
 func NewPaymentCanceller(db beginner) func(context.Context, uuid.UUID, uuid.UUID, string) (idempotency.Result, error) {

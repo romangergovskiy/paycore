@@ -18,14 +18,9 @@ import (
 	"github.com/romangergovskiy/paycore/pkg/money"
 )
 
-const PaymentConfirmEndpoint = "POST /api/v1/checkout/{id}/confirm"
+const PaymentConfirmEndpoint = payments.ConfirmEndpoint
 
-type PaymentConfirmCommand struct {
-	PaymentID uuid.UUID
-	UserID    uuid.UUID
-	AccountID uuid.UUID
-	Token     string
-}
+type PaymentConfirmCommand = payments.ConfirmCommand
 
 func NewPaymentConfirmer(db beginner) func(context.Context, PaymentConfirmCommand, string) (idempotency.Result, error) {
 	return func(ctx context.Context, cmd PaymentConfirmCommand, key string) (idempotency.Result, error) {

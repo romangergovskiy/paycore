@@ -12,13 +12,14 @@ import (
 
 	"github.com/romangergovskiy/paycore/internal/commissions"
 	"github.com/romangergovskiy/paycore/internal/ledger"
+	"github.com/romangergovskiy/paycore/internal/payments"
 	"github.com/romangergovskiy/paycore/internal/platform/apperror"
 	"github.com/romangergovskiy/paycore/internal/platform/idempotency"
 	"github.com/romangergovskiy/paycore/internal/platform/outbox"
 	"github.com/romangergovskiy/paycore/pkg/money"
 )
 
-const PaymentCaptureEndpoint = "POST /api/v1/payments/{id}/capture"
+const PaymentCaptureEndpoint = payments.CaptureEndpoint
 
 // NewPaymentCapturer expects merchantID from an authenticated key with the
 // payments:capture scope. The transaction also scopes the payment to that merchant.

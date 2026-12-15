@@ -21,20 +21,10 @@ import (
 	"github.com/romangergovskiy/paycore/pkg/money"
 )
 
-const PaymentCreateEndpoint = "POST /api/v1/payments"
+const PaymentCreateEndpoint = payments.CreateEndpoint
 
-// PaymentCreateResult keeps the checkout credential separate from the
-// persistable idempotency response.
-type PaymentCreateResult struct {
-	Result idempotency.Result
-	Token  string
-}
-
-type PaymentCreateCommand struct {
-	MerchantID  uuid.UUID
-	Amount      int64
-	Description string
-}
+type PaymentCreateResult = payments.CreateResult
+type PaymentCreateCommand = payments.CreateCommand
 
 func NewPaymentCreator(db beginner, tokens payments.CheckoutTokens) func(context.Context, PaymentCreateCommand, idempotency.Request) (PaymentCreateResult, error) {
 	return func(ctx context.Context, cmd PaymentCreateCommand, req idempotency.Request) (PaymentCreateResult, error) {

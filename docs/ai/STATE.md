@@ -11,9 +11,9 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `current_stage` | G — checkout |
 | `last_completed_stage` | F — merchants and API keys ([PR #57](https://github.com/romangergovskiy/paycore/pull/57) MERGED) |
 | `open_prs` | [#61](https://github.com/romangergovskiy/paycore/pull/61) Stage G draft |
-| `unfinished_work` | Stage G draft implements payment creation, checkout token replay, buyer confirmation with HOLD_PLACE, full capture, cancellation/void, and bounded checkout/hold expiration in the store. Authenticated HTTP remains. |
+| `unfinished_work` | Stage G draft implements payment creation, checkout token replay, buyer confirmation with HOLD_PLACE, full capture, cancellation/void, bounded checkout/hold expiration, and authenticated HTTP. Draft needs independent review and required CI. |
 | `blockers` | Q-13b blocks Stage H refunds. |
-| `next_task` | Continue `feat/stage-g-checkout`: wire authenticated merchant and customer HTTP for the lifecycle; the recurring worker is Stage J. |
+| `next_task` | Continue `feat/stage-g-checkout`: verify and independently review Stage G; financial merge requires human approval. The recurring worker is Stage J. |
 | `user_allowed_next` | `true` for Stage G |
 | `status` | `in_progress` |
 | `lock` | branch=`feat/stage-g-checkout`, pr=61, retry_count=2, started_at=2026-12-15 |

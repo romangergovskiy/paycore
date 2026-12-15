@@ -17,6 +17,8 @@ import (
 	"github.com/romangergovskiy/paycore/internal/auth/application"
 	authhttp "github.com/romangergovskiy/paycore/internal/auth/http"
 	merchantshttp "github.com/romangergovskiy/paycore/internal/merchants/http"
+	"github.com/romangergovskiy/paycore/internal/payments"
+	paymentshttp "github.com/romangergovskiy/paycore/internal/payments/http"
 	"github.com/romangergovskiy/paycore/internal/platform/authcrypto"
 	"github.com/romangergovskiy/paycore/internal/platform/config"
 	"github.com/romangergovskiy/paycore/internal/platform/httpserver"
@@ -103,6 +105,14 @@ func Run(ctx context.Context, environ []string, logOut io.Writer) error {
 		}
 	}
 
+	var checkoutTokens payments.CheckoutTokens
+	if cfg.Checkout.Active != 0 {
+		checkoutTokens, err = payments.NewCheckoutTokens(cfg.Checkout.Active, cfg.Checkout.Keys)
+		if err != nil {
+			return err
+		}
+	}
+
 	ln, err := net.Listen("tcp", cfg.HTTP.Addr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", cfg.HTTP.Addr, err)
@@ -124,6 +134,17 @@ func Run(ctx context.Context, environ []string, logOut io.Writer) error {
 		merchantshttp.Mount(srv, auth.parser, auth.read,
 			postgres.NewMerchantWriter(pool), postgres.NewMerchantReader(pool),
 			postgres.NewMerchantKeyIssuer(pool), postgres.NewMerchantKeyRevoker(pool))
+		if checkoutTokens.ActiveVersion() != 0 {
+			paymentshttp.Mount(srv, auth.parser, auth.read, paymentshttp.Endpoints{
+				Authorize: postgres.NewPaymentKeyAuthorizer(pool),
+				Create:    postgres.NewPaymentCreator(pool, checkoutTokens),
+				Get:       postgres.NewPaymentReader(pool),
+				Checkout:  postgres.NewCheckoutReader(pool),
+				Confirm:   postgres.NewPaymentConfirmer(pool),
+				Capture:   postgres.NewPaymentCapturer(pool),
+				Cancel:    postgres.NewPaymentCanceller(pool),
+			})
+		}
 		if cfg.SimulatorEnabled {
 			simulatorhttp.Mount(srv, auth.parser, auth.read, postgres.NewSimulatorTopupWriter(pool))
 		}

@@ -45,6 +45,7 @@ type Config struct {
 	Postgres         Postgres
 	Auth             Auth
 	Accounts         Accounts
+	Checkout         Checkout
 	SimulatorEnabled bool
 	ShutdownTimeout  time.Duration
 }
@@ -59,6 +60,12 @@ type Auth struct {
 // decoded AES-256 key (exactly 32 bytes), not the JWT secret.
 type Accounts struct {
 	CursorSecret string
+}
+
+// Checkout is disabled when no dedicated keyring is configured.
+type Checkout struct {
+	Active int
+	Keys   map[int][32]byte
 }
 
 // Postgres holds pool and DSN settings. The API uses DSN (paycore_app).
@@ -118,6 +125,7 @@ const (
 	varPostgresStmt         = prefix + "POSTGRES_STATEMENT_TIMEOUT"
 	varAuthJWTSecret        = prefix + "AUTH_JWT_SECRET"
 	varAccountsCursorSecret = prefix + "ACCOUNTS_CURSOR_SECRET"
+	varCheckoutKeys         = prefix + "CHECKOUT_KEYS"
 )
 
 const (
@@ -130,7 +138,7 @@ var known = []string{
 	varHTTPRequest, varHTTPMaxBodyBytes, varShutdownTimeout, varLogLevel, varLogFormat,
 	varPostgresDSN, varPostgresMigrate, varPostgresAdmin, varPostgresReadonly,
 	varPostgresMaxConns, varPostgresMinConns, varPostgresLifetime, varPostgresIdle,
-	varPostgresLock, varPostgresStmt, varAuthJWTSecret, varAccountsCursorSecret, varSimulatorEnabled,
+	varPostgresLock, varPostgresStmt, varAuthJWTSecret, varAccountsCursorSecret, varSimulatorEnabled, varCheckoutKeys,
 }
 
 // Load builds a Config from environ, given in the os.Environ "KEY=value" form.
@@ -204,6 +212,7 @@ func Load(environ []string) (Config, error) {
 		p.fail(varAuthJWTSecret, fmt.Sprintf("must be at least %d bytes", secretMinBytes))
 	}
 	cfg.Accounts.CursorSecret = p.cursorKey(varAccountsCursorSecret)
+	cfg.Checkout = p.checkoutKeys(cfg.Auth.JWTSecret, cfg.Accounts.CursorSecret)
 
 	var unknown []string
 	for k := range vars {
@@ -250,6 +259,40 @@ func (p *parser) cursorKey(name string) string {
 		return ""
 	}
 	return string(key)
+}
+
+func (p *parser) checkoutKeys(jwtSecret, cursorSecret string) Checkout {
+	raw := p.str(varCheckoutKeys, "")
+	if raw == "" {
+		return Checkout{}
+	}
+	cfg := Checkout{Keys: make(map[int][32]byte)}
+	for i, entry := range strings.Split(raw, ",") {
+		version, secret, ok := strings.Cut(entry, ":")
+		v, verErr := strconv.ParseInt(version, 10, 32)
+		k, keyErr := base64.StdEncoding.Strict().DecodeString(secret)
+		if !ok || verErr != nil || v <= 0 || strconv.FormatInt(v, 10) != version ||
+			keyErr != nil || len(k) != 32 || base64.StdEncoding.EncodeToString(k) != secret {
+			p.fail(varCheckoutKeys, "must contain version:Base64-key entries with positive unique versions and 32-byte keys")
+			return Checkout{}
+		}
+		key := [32]byte(k)
+		if _, exists := cfg.Keys[int(v)]; exists || key == [32]byte{} || string(k) == jwtSecret || string(k) == cursorSecret {
+			p.fail(varCheckoutKeys, "must use unique versions and nonzero keys distinct from JWT and cursor secrets")
+			return Checkout{}
+		}
+		for _, existing := range cfg.Keys {
+			if key == existing {
+				p.fail(varCheckoutKeys, "must use a different key for each version")
+				return Checkout{}
+			}
+		}
+		cfg.Keys[int(v)] = key
+		if i == 0 {
+			cfg.Active = int(v)
+		}
+	}
+	return cfg
 }
 
 func (p *parser) duration(name string, def time.Duration) time.Duration {
