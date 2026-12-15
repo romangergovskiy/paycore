@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/romangergovskiy/paycore/internal/merchants"
 	"github.com/romangergovskiy/paycore/internal/payments"
@@ -98,15 +99,17 @@ func TestPaymentLifecyclePostgres(t *testing.T) {
 		t.Fatalf("second confirmation with fresh key: %v", err)
 	}
 	var available, reserved, used, journals int64
+	var limitPeriodMatches bool
 	if err := app.QueryRow(ctx, `
 		SELECT b.available_amount, b.reserved_amount, l.used_amount,
-		       (SELECT count(*) FROM ledger.journal_transactions WHERE reference_id = (SELECT hold_id FROM payments.payments WHERE id = $1) AND operation = 'HOLD_PLACE')
+		       (SELECT count(*) FROM ledger.journal_transactions WHERE reference_id = (SELECT hold_id FROM payments.payments WHERE id = $1) AND operation = 'HOLD_PLACE'),
+		       l.period_start = (SELECT authorized_limit_period FROM payments.payments WHERE id = $1)
 		  FROM ledger.account_balances b
 		  JOIN limits.limit_counters l ON l.user_id = $2 AND l.limit_type = 'DAILY_OUTGOING'
-		 WHERE b.account_id = $3`, id, buyer, confirmation.AccountID).Scan(&available, &reserved, &used, &journals); err != nil {
+		 WHERE b.account_id = $3`, id, buyer, confirmation.AccountID).Scan(&available, &reserved, &used, &journals, &limitPeriodMatches); err != nil {
 		t.Fatal(err)
 	}
-	if available != 10000 || reserved != 10000 || used != 10000 || journals != 1 {
+	if available != 10000 || reserved != 10000 || used != 10000 || journals != 1 || !limitPeriodMatches {
 		t.Fatalf("after hold: available=%d reserved=%d used=%d journals=%d", available, reserved, used, journals)
 	}
 
@@ -158,6 +161,98 @@ func TestPaymentLifecyclePostgres(t *testing.T) {
 	}
 	if capturedAmount != 10000 || fee != 1000 || merchantBalance != capturedAmount-fee || holdBalance != 0 || holdStatus != "CAPTURED" {
 		t.Fatalf("capture balances: merchant=%d captured=%d fee=%d reserved=%d hold=%s", merchantBalance, capturedAmount, fee, holdBalance, holdStatus)
+	}
+	cmd.Amount = 10000
+	next, err := NewPaymentCreator(app, before)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "tariff", `{"amount":10000}`))
+	if err != nil || next.Result.Response.Status != http.StatusCreated {
+		t.Fatalf("create payment under original tariff: %v", err)
+	}
+	confirmation.PaymentID = *next.Result.Response.ResourceID
+	confirmation.Token = next.Token
+	if r, err := confirm(ctx, confirmation, "confirm-tariff"); err != nil || r.Response.Status != http.StatusOK {
+		t.Fatalf("confirm payment before tariff change: %v", err)
+	}
+	if _, err := owner.Exec(ctx, `
+		INSERT INTO commissions.commission_tariffs
+		 (id, tariff_code, version, operation_type, merchant_id, currency, rate_bp,
+		  fixed_amount, min_amount, max_amount, rounding_mode, valid_from)
+		VALUES ($1, 'TEST_CAPTURE_TARIFF', 1, 'PAYMENT', $2, 'RUB', 0,
+		  10000, 0, 10000, 'HALF_UP', statement_timestamp())`, mustNewID(t), cmd.MerchantID); err != nil {
+		t.Fatal(err)
+	}
+	rejected, err := capture(ctx, cmd.MerchantID, confirmation.PaymentID, "reject-fee")
+	if err != nil || rejected.Response.Status != http.StatusUnprocessableEntity ||
+		!bytes.Contains(rejected.Response.Body, []byte("FEE_EXCEEDS_PAYMENT")) {
+		t.Fatalf("capture fee rejection: %+v %v", rejected, err)
+	}
+	rejected, err = capture(ctx, cmd.MerchantID, confirmation.PaymentID, "reject-fee")
+	if err != nil || !rejected.Replayed || rejected.Response.Status != http.StatusUnprocessableEntity {
+		t.Fatalf("capture fee rejection replay: %+v %v", rejected, err)
+	}
+	var attempts int
+	if err := app.QueryRow(ctx, `
+		SELECT p.status || '/' || h.status,
+		       (SELECT count(*) FROM payments.payment_attempts WHERE payment_id = p.id AND operation = 'CAPTURE')
+		FROM payments.payments p JOIN ledger.holds h ON h.id = p.hold_id
+		WHERE p.id = $1 AND NOT EXISTS (
+			SELECT 1 FROM ledger.journal_transactions WHERE reference_id = h.id AND operation = 'HOLD_CAPTURE')
+	`, confirmation.PaymentID).Scan(&status, &attempts); err != nil || status != "AUTHORIZED/ACTIVE" || attempts != 1 {
+		t.Fatalf("failure must preserve the hold: status=%q attempts=%d err=%v", status, attempts, err)
+	}
+
+	// Simulate a checkout expiring while confirmation waits on an account lock.
+	expiring, err := NewPaymentCreator(app, before)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "expiring", `{"amount":10000}`))
+	if err != nil || expiring.Result.Response.Status != http.StatusUnprocessableEntity {
+		t.Fatalf("the new tariff must reject a payment of the same size: %v", err)
+	}
+	cmd.Amount = 20000
+	expiring, err = NewPaymentCreator(app, before)(ctx, cmd, demoRequest(t, scope, PaymentCreateEndpoint, "expiring-large", `{"amount":20000}`))
+	if err != nil || expiring.Result.Response.Status != http.StatusCreated {
+		t.Fatalf("create expiring checkout: %v", err)
+	}
+	confirmation.PaymentID = *expiring.Result.Response.ResourceID
+	confirmation.Token = expiring.Token
+	var expires time.Time
+	if err := owner.QueryRow(ctx, `
+		UPDATE payments.checkout_sessions SET expires_at = clock_timestamp() + interval '2 seconds'
+		WHERE payment_id = $1 RETURNING expires_at`, confirmation.PaymentID).Scan(&expires); err != nil {
+		t.Fatal(err)
+	}
+	lock, err := owner.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Rollback(ctx)
+	if _, err := lock.Exec(ctx, `SELECT id FROM accounts.accounts WHERE id = $1 FOR UPDATE`, confirmation.AccountID); err != nil {
+		t.Fatal(err)
+	}
+	appPID := int32(app.PgConn().PID())
+	done := make(chan error, 1)
+	go func() {
+		_, err := confirm(ctx, confirmation, "expire-while-blocked")
+		done <- err
+	}()
+	for {
+		var blocked bool
+		if err := lock.QueryRow(ctx, `SELECT cardinality(pg_blocking_pids($1)) > 0`, appPID).Scan(&blocked); err != nil {
+			t.Fatal(err)
+		}
+		if blocked {
+			break
+		}
+		if time.Until(expires) < 100*time.Millisecond {
+			t.Fatal("confirmation did not block on the buyer account before expiry")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if _, err := lock.Exec(ctx, `SELECT pg_sleep_until($1::timestamptz)`, expires.Add(10*time.Millisecond)); err != nil {
+		t.Fatal(err)
+	}
+	if err := lock.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err == nil || !strings.Contains(err.Error(), "CHECKOUT_EXPIRED") {
+		t.Fatalf("blocked checkout should expire before posting: %v", err)
 	}
 	assertLedgerInvariants(t, ctx, app)
 }

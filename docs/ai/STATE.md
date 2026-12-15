@@ -16,7 +16,7 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `next_task` | Continue `feat/stage-g-checkout`: add void and expiration, then wire authenticated HTTP for the lifecycle. |
 | `user_allowed_next` | `true` for Stage G |
 | `status` | `in_progress` |
-| `lock` | branch=`feat/stage-g-checkout`, pr=61, retry_count=1, started_at=2026-12-15 |
+| `lock` | branch=`feat/stage-g-checkout`, pr=61, retry_count=2, started_at=2026-12-15 |
 | `last_check_date` | `2026-12-15` |
 | `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/49491398529 (`headSha` = `96c5c8f25e43a129aa6813d8d1414ab6d50cb60c`) |
 

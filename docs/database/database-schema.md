@@ -188,6 +188,7 @@ PK `(ledger_account_id, snapshot_date)`; `debit_total`, `credit_total`, `balance
 | description | TEXT | |
 | version | BIGINT NN | |
 | authorized_at, captured_at, created_at, updated_at | TIMESTAMPTZ | |
+| authorized_limit_period | DATE | Сохраняет точный UTC-период счётчика D-24 для void и истечения резерва. Stage G хранит его на платеже, поскольку ledger gateway не записывает поле периода в holds. |
 
 ### `checkout_sessions` ([D-22](../architecture/decisions.md#d-22))
 

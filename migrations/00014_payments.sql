@@ -23,6 +23,7 @@ CREATE TABLE payments.payments (
     description TEXT NOT NULL DEFAULT '' CHECK (length(description) <= 255),
     version BIGINT NOT NULL DEFAULT 0 CHECK (version >= 0),
     authorized_at TIMESTAMPTZ,
+    authorized_limit_period DATE,
     captured_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -38,6 +39,7 @@ CREATE TABLE payments.payments (
     )),
     CHECK (hold_id IS NULL OR (customer_user_id IS NOT NULL AND customer_account_id IS NOT NULL)),
     CHECK ((hold_id IS NOT NULL) = (authorized_at IS NOT NULL)),
+    CHECK ((hold_id IS NOT NULL) = (authorized_limit_period IS NOT NULL)),
     CHECK ((status = 'CAPTURED') = (captured_at IS NOT NULL)),
     CHECK ((status = 'CAPTURED') = (captured_amount = amount)),
     CHECK ((status = 'CAPTURED') = (fee_tariff_id IS NOT NULL)),
@@ -121,7 +123,7 @@ GRANT SELECT ON payments.payments, payments.checkout_sessions,
     payments.payment_attempts, payments.payment_status_history TO paycore_readonly;
 GRANT UPDATE (customer_user_id, customer_account_id, fee_amount, fee_tariff_id,
     captured_amount, status, failure_code, cancel_reason, hold_id, version,
-    authorized_at, captured_at, updated_at) ON payments.payments TO paycore_app;
+    authorized_at, authorized_limit_period, captured_at, updated_at) ON payments.payments TO paycore_app;
 GRANT UPDATE (status, customer_user_id, confirmed_at) ON payments.checkout_sessions TO paycore_app;
 
 -- +goose Down

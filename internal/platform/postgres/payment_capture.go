@@ -86,21 +86,6 @@ func capturePayment(ctx context.Context, tx pgx.Tx, merchantID, paymentID uuid.U
 	if !now.Before(expires) {
 		return idempotency.Response{}, apperror.New(apperror.KindConflict, "AUTH_EXPIRED", "Payment authorization has expired.")
 	}
-	tariff, err := FindCommissionTariff(ctx, tx, commissions.Payment, money.RUB, &p.merchant, now)
-	if err != nil {
-		return idempotency.Response{}, err
-	}
-	amount, err := money.FromMinor(p.amount, money.RUB)
-	if err != nil {
-		return idempotency.Response{}, err
-	}
-	fee, err := tariff.Fee(amount)
-	if err != nil {
-		return idempotency.Response{}, err
-	}
-	if fee.Amount() >= p.amount {
-		return failCapture(ctx, tx, p.id, "FEE_EXCEEDS_PAYMENT", "Commission must be below the payment amount.")
-	}
 	accounts, err := lockCheckoutAccounts(ctx, tx, *p.account, p.settlement)
 	if err != nil {
 		return idempotency.Response{}, err
@@ -117,21 +102,44 @@ func capturePayment(ctx context.Context, tx pgx.Tx, merchantID, paymentID uuid.U
 		return idempotency.Response{}, err
 	}
 	// Waiting for an account or balance lock can consume the remaining TTL.
-	var stillActive bool
-	if err := tx.QueryRow(ctx, `SELECT clock_timestamp() < $1::timestamptz`, expires).Scan(&stillActive); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
 		return idempotency.Response{}, err
 	}
-	if !stillActive {
+	if !now.Before(expires) {
 		return idempotency.Response{}, apperror.New(apperror.KindConflict, "AUTH_EXPIRED", "Payment authorization has expired.")
+	}
+	tariff, err := FindCommissionTariff(ctx, tx, commissions.Payment, money.RUB, &p.merchant, now)
+	if err != nil {
+		return idempotency.Response{}, err
+	}
+	amount, err := money.FromMinor(p.amount, money.RUB)
+	if err != nil {
+		return idempotency.Response{}, err
+	}
+	fee, err := tariff.Fee(amount)
+	if err != nil {
+		return idempotency.Response{}, err
+	}
+	if fee.Amount() >= p.amount {
+		return failCapture(ctx, tx, p.id, "FEE_EXCEEDS_PAYMENT", "Commission must be below the payment amount.")
 	}
 	if err := postCapture(ctx, tx, lg, p, fee.Amount(), now.UTC()); err != nil {
 		return idempotency.Response{}, err
 	}
+	// The journal gateway may wait on the fee bucket. Reject and roll back
+	// uncommitted ledger writes if the reservation expires during that wait.
+	var holdStillValid bool
+	if err := tx.QueryRow(ctx, `SELECT clock_timestamp() < $1::timestamptz`, expires).Scan(&holdStillValid); err != nil {
+		return idempotency.Response{}, err
+	}
+	if !holdStillValid {
+		return idempotency.Response{}, apperror.New(apperror.KindConflict, "AUTH_EXPIRED", "Payment authorization has expired.")
+	}
 	var version int64
 	if err := tx.QueryRow(ctx, `
 		UPDATE payments.payments SET status = 'CAPTURED', captured_amount = amount, fee_amount = $2,
-		  fee_tariff_id = $3, captured_at = now(), updated_at = now(), version = version + 1
-		 WHERE id = $1 AND status = 'AUTHORIZED' RETURNING version`, p.id, fee.Amount(), tariff.ID).Scan(&version); err != nil {
+		  fee_tariff_id = $3, captured_at = $4, updated_at = $4, version = version + 1
+		 WHERE id = $1 AND status = 'AUTHORIZED' RETURNING version`, p.id, fee.Amount(), tariff.ID, now).Scan(&version); err != nil {
 		return idempotency.Response{}, err
 	}
 	if err := recordCaptureAttempt(ctx, tx, p.id, "SUCCEEDED", ""); err != nil {
