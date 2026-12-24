@@ -17,8 +17,8 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | **C** Simulator `SIM_TOPUP` | **Done** | [PR #52](https://github.com/romangergovskiy/paycore/pull/52) merged; customer RUB top-ups with UTC daily limits and ledger invariant checks. |
 | **D** Fees + `DAILY_OUTGOING` | **Done** | [PR #54](https://github.com/romangergovskiy/paycore/pull/54) merged and main verified. |
 | **E** Transfers | **Done** | [PR #55](https://github.com/romangergovskiy/paycore/pull/55) merged and main verified. Synchronous own-account and P2P transfers per [Q-16](../architecture/open-questions.md#q-16). |
-| **F** Merchants + API keys | In progress | User resumed 2026-12-13; implement per [D-22](../architecture/decisions.md#d-22) and the merchant ER model. |
-| **G** Checkout / capture / void / expire | Not started | After A, C, D, F. |
+| **F** Merchants + API keys | **Done** | [PR #57](https://github.com/romangergovskiy/paycore/pull/57) merged and main verified. |
+| **G** Checkout / capture / void / expire | In progress | Draft PR #61; merge requires independent review and approval. |
 | **H** Refunds | Not started | Q-13b still open. |
 | **I** Payouts | Not started | |
 | **J** `cmd/worker`, webhooks, notify | Not started | Relay contract exists in A; worker is J. |
@@ -29,9 +29,9 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-From STATE: **G — checkout / capture / void / expire** is the next eligible product stage, but `user_allowed_next=false`; do not start until the user explicitly approves it.
+From STATE: **G — checkout / capture / void / expire** is authorized and in progress.
 
-Stage F is complete: merchant onboarding, RUB settlement account, resource-scoped membership, and scoped TEST API key issue/revocation are on `main` per [D-22](../architecture/decisions.md#d-22). Stage G must wait for user approval; keep Q-13b open for Stage H refunds.
+Stage F is complete: merchant onboarding, RUB settlement account, resource-scoped membership, and scoped TEST API key issue/revocation are on `main` per [D-22](../architecture/decisions.md#d-22). Keep Q-13b open for Stage H refunds.
 
 Docs/STATE work is not a product stage.
 

@@ -21,6 +21,8 @@ import (
 	authdomain "github.com/romangergovskiy/paycore/internal/auth/domain"
 	authhttp "github.com/romangergovskiy/paycore/internal/auth/http"
 	merchantshttp "github.com/romangergovskiy/paycore/internal/merchants/http"
+	"github.com/romangergovskiy/paycore/internal/payments"
+	paymentshttp "github.com/romangergovskiy/paycore/internal/payments/http"
 	"github.com/romangergovskiy/paycore/internal/platform/authcrypto"
 	"github.com/romangergovskiy/paycore/internal/platform/config"
 	"github.com/romangergovskiy/paycore/internal/platform/httpserver"
@@ -292,7 +294,13 @@ type accountsHTTPEnv struct {
 	*authHTTPEnv
 }
 
-func newAccountsHTTPEnv(t *testing.T, ctx context.Context, pool *pgxpool.Pool) *accountsHTTPEnv {
+type checkoutHTTPConfig struct {
+	tokens     payments.CheckoutTokens
+	sessionTTL time.Duration
+	holdTTL    time.Duration
+}
+
+func newAccountsHTTPEnv(t *testing.T, ctx context.Context, pool *pgxpool.Pool, checkout ...checkoutHTTPConfig) *accountsHTTPEnv {
 	t.Helper()
 	signer, err := authcrypto.NewHS256([]byte(httpPGJWTSecret))
 	if err != nil {
@@ -334,6 +342,13 @@ func newAccountsHTTPEnv(t *testing.T, ctx context.Context, pool *pgxpool.Pool) *
 	transfershttp.Mount(srv, signer, read, NewTransferWriter(pool), NewTransferReader(pool))
 	merchantshttp.Mount(srv, signer, read, NewMerchantWriter(pool), NewMerchantReader(pool),
 		NewMerchantKeyIssuer(pool), NewMerchantKeyRevoker(pool))
+	if len(checkout) > 0 {
+		paymentshttp.Mount(srv, signer, read, paymentshttp.Endpoints{
+			Authorize: NewPaymentKeyAuthorizer(pool), Create: NewPaymentCreator(pool, checkout[0].tokens, checkout[0].sessionTTL),
+			Get: NewPaymentReader(pool), Checkout: NewCheckoutReader(pool), Confirm: NewPaymentConfirmer(pool, checkout[0].holdTTL),
+			Capture: NewPaymentCapturer(pool), Cancel: NewPaymentCanceller(pool),
+		})
+	}
 
 	inner := &authHTTPEnv{
 		t:      t,
