@@ -18,7 +18,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | **D** Fees + `DAILY_OUTGOING` | **Done** | [PR #54](https://github.com/romangergovskiy/paycore/pull/54) merged and main verified. |
 | **E** Transfers | **Done** | [PR #55](https://github.com/romangergovskiy/paycore/pull/55) merged and main verified. Synchronous own-account and P2P transfers per [Q-16](../architecture/open-questions.md#q-16). |
 | **F** Merchants + API keys | **Done** | [PR #57](https://github.com/romangergovskiy/paycore/pull/57) merged and main verified. |
-| **G** Checkout / capture / void / expire | In progress | Draft PR #61; merge requires independent review and approval. |
+| **G** Checkout / capture / void / expire | **Done** | [PR #61](https://github.com/romangergovskiy/paycore/pull/61) merged and main verified at `77c5f7f20b58408ae2c1246e5318854e85672a98`; [main CI](https://github.com/romangergovskiy/paycore/actions/runs/51578882716) successful. |
 | **H** Refunds | Not started | Q-13b still open. |
 | **I** Payouts | Not started | |
 | **J** `cmd/worker`, webhooks, notify | Not started | Relay contract exists in A; worker is J. |
@@ -29,7 +29,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-From STATE: **G — checkout / capture / void / expire** is authorized and in progress.
+From STATE: **Paused before H — refunds**. `user_allowed_next` is `false` pending user-approved Q-13b per P-07 and P-10. Stage G is complete.
 
 Stage F is complete: merchant onboarding, RUB settlement account, resource-scoped membership, and scoped TEST API key issue/revocation are on `main` per [D-22](../architecture/decisions.md#d-22). Keep Q-13b open for Stage H refunds.
 
