@@ -19,6 +19,8 @@ import (
 
 const PaymentCancelEndpoint = payments.CancelEndpoint
 
+var errHoldDeadlineCrossed = errors.New("hold deadline crossed during release")
+
 // NewPaymentCanceller expects a merchant identity from a scoped TEST API key.
 func NewPaymentCanceller(db beginner) func(context.Context, uuid.UUID, uuid.UUID, string) (idempotency.Result, error) {
 	return func(ctx context.Context, merchantID, paymentID uuid.UUID, key string) (idempotency.Result, error) {
@@ -28,13 +30,19 @@ func NewPaymentCanceller(db beginner) func(context.Context, uuid.UUID, uuid.UUID
 		req := idempotency.Request{Scope: idempotency.MerchantScope(merchantID), Endpoint: PaymentCancelEndpoint, Key: key,
 			Hash: idempotency.Hash(PaymentCancelEndpoint, []string{paymentID.String()}, nil)}
 		var result idempotency.Result
-		err := RetryTx(ctx, db, func(ctx context.Context, tx pgx.Tx) error {
-			var err error
-			result, err = ExecuteIdempotent(ctx, tx, req, func(ctx context.Context) (idempotency.Response, error) {
-				return cancelPayment(ctx, tx, paymentID, &merchantID)
+		run := func() error {
+			return RetryTx(ctx, db, func(ctx context.Context, tx pgx.Tx) error {
+				var err error
+				result, err = ExecuteIdempotent(ctx, tx, req, func(ctx context.Context) (idempotency.Response, error) {
+					return cancelPayment(ctx, tx, paymentID, &merchantID)
+				})
+				return err
 			})
-			return err
-		})
+		}
+		err := run()
+		if errors.Is(err, errHoldDeadlineCrossed) {
+			err = run()
+		}
 		if err != nil {
 			return idempotency.Result{}, err
 		}
@@ -77,18 +85,21 @@ func cancelPayment(ctx context.Context, tx pgx.Tx, id uuid.UUID, merchant *uuid.
 
 	switch p.status {
 	case "CREATED":
-		var due bool
-		err := tx.QueryRow(ctx, `SELECT expires_at <= clock_timestamp()
-   FROM payments.checkout_sessions WHERE payment_id=$1 AND status='ACTIVE' FOR UPDATE`, id).Scan(&due)
+		var deadline time.Time
+		err := tx.QueryRow(ctx, `SELECT expires_at
+   FROM payments.checkout_sessions WHERE payment_id=$1 AND status='ACTIVE' FOR UPDATE`, id).Scan(&deadline)
 		if err != nil {
 			return idempotency.Response{}, err
 		}
+		var due bool
+		if err := tx.QueryRow(ctx, `SELECT $1::timestamptz <= clock_timestamp()`, deadline).Scan(&due); err != nil {
+			return idempotency.Response{}, err
+		}
 		reason, checkoutStatus := "MERCHANT_CANCELLED", "CANCELLED"
-		if merchant == nil {
-			if !due {
-				return idempotency.Response{}, nil
-			}
+		if due {
 			reason, checkoutStatus = "CHECKOUT_EXPIRED", "EXPIRED"
+		} else if merchant == nil {
+			return idempotency.Response{}, nil
 		}
 		if _, err := tx.Exec(ctx, `UPDATE payments.checkout_sessions SET status=$2 WHERE payment_id=$1 AND status='ACTIVE'`, id, checkoutStatus); err != nil {
 			return idempotency.Response{}, err
@@ -98,23 +109,28 @@ func cancelPayment(ctx context.Context, tx pgx.Tx, id uuid.UUID, merchant *uuid.
 		if p.buyer == nil || p.account == nil || p.hold == nil || period == nil {
 			return idempotency.Response{}, errors.New("authorized payment is missing customer, hold or limit period")
 		}
-		var due bool
-		if err := tx.QueryRow(ctx, `SELECT expires_at <= clock_timestamp()
+		var deadline time.Time
+		if err := tx.QueryRow(ctx, `SELECT expires_at
     FROM ledger.holds WHERE id=$1 AND reference_type='PAYMENT' AND reference_id=$2
-      AND account_id=$3 AND amount=$4 AND currency='RUB' AND status='ACTIVE'`, *p.hold, id, *p.account, p.amount).Scan(&due); err != nil {
+      AND account_id=$3 AND amount=$4 AND currency='RUB' AND status='ACTIVE'`, *p.hold, id, *p.account, p.amount).Scan(&deadline); err != nil {
 			return idempotency.Response{}, err
 		}
-		reason, action := "VOIDED", ledger.HoldRelease
-		if merchant == nil {
-			if !due {
-				return idempotency.Response{}, nil
-			}
-			reason, action = "AUTH_EXPIRED", ledger.HoldExpire
-		}
-		if err := releasePaymentHold(ctx, tx, p, *period, action); err != nil {
+		var due bool
+		if err := tx.QueryRow(ctx, `SELECT $1::timestamptz <= clock_timestamp()`, deadline).Scan(&due); err != nil {
 			return idempotency.Response{}, err
 		}
-		if merchant != nil {
+		if merchant == nil && !due {
+			return idempotency.Response{}, nil
+		}
+		action, err := releasePaymentHold(ctx, tx, p, *period, deadline)
+		if err != nil {
+			return idempotency.Response{}, err
+		}
+		reason := "VOIDED"
+		if action == ledger.HoldExpire {
+			reason = "AUTH_EXPIRED"
+		}
+		if merchant != nil && action == ledger.HoldRelease {
 			attempt, err := uuid.NewV7()
 			if err != nil {
 				return idempotency.Response{}, err
@@ -135,53 +151,57 @@ func cancelPayment(ctx context.Context, tx pgx.Tx, id uuid.UUID, merchant *uuid.
 	}
 }
 
-func releasePaymentHold(ctx context.Context, tx pgx.Tx, p authorizedPayment, period time.Time, action ledger.HoldOp) error {
+func releasePaymentHold(ctx context.Context, tx pgx.Tx, p authorizedPayment, period, deadline time.Time) (ledger.HoldOp, error) {
 	// L3: only the customer account is needed; releasing to a blocked account
 	// is allowed. The ledger gateway enforces the account status matrix.
 	var accountID uuid.UUID
 	if err := tx.QueryRow(ctx, `SELECT id FROM accounts.accounts WHERE id=$1 AND user_id=$2 AND currency='RUB' FOR SHARE`,
 		*p.account, *p.buyer).Scan(&accountID); err != nil {
-		return err
+		return "", err
 	}
 	// L4: lock the existing counter, never recreate or modify an old UTC day.
 	var sameDay bool
-	if err := tx.QueryRow(ctx, `SELECT $1::date = (now() AT TIME ZONE 'UTC')::date`, period).Scan(&sameDay); err != nil {
-		return err
+	if err := tx.QueryRow(ctx, `SELECT $1::date = (clock_timestamp() AT TIME ZONE 'UTC')::date`, period).Scan(&sameDay); err != nil {
+		return "", err
 	}
 	if sameDay {
 		var used int64
 		if err := tx.QueryRow(ctx, `SELECT used_amount FROM limits.limit_counters
    WHERE user_id=$1 AND currency='RUB' AND limit_type='DAILY_OUTGOING' AND period_start=$2 FOR UPDATE`, *p.buyer, period).Scan(&used); err != nil {
-			return err
+			return "", err
 		}
 		if used < p.amount {
-			return errors.New("daily outgoing counter is below the authorized principal")
+			return "", errors.New("daily outgoing counter is below the authorized principal")
 		}
 	}
 	lg := NewLedger(tx)
 	if _, err := lg.Lock(ctx, []uuid.UUID{accountID}); err != nil {
-		return err
+		return "", err
 	}
 	var held, available uuid.UUID
 	if err := tx.QueryRow(ctx, `SELECT h.id,a.id FROM ledger.ledger_accounts h JOIN ledger.ledger_accounts a USING(account_id)
   WHERE h.account_id=$1 AND h.kind='HOLD' AND a.kind='AVAILABLE'`, accountID).Scan(&held, &available); err != nil {
-		return err
+		return "", err
 	}
 	journal, err := uuid.NewV7()
 	if err != nil {
-		return err
+		return "", err
 	}
 	debit, err := uuid.NewV7()
 	if err != nil {
-		return err
+		return "", err
 	}
 	credit, err := uuid.NewV7()
 	if err != nil {
-		return err
+		return "", err
 	}
 	var now time.Time
 	if err := tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
-		return err
+		return "", err
+	}
+	action := ledger.HoldRelease
+	if !now.Before(deadline) {
+		action = ledger.HoldExpire
 	}
 	_, err = ledger.WithValidation(lg).Post(ctx, ledger.Command{
 		JournalID: journal, Operation: ledger.OpHoldRelease, ReferenceType: "HOLD", ReferenceID: *p.hold, AccountingDate: now.UTC(),
@@ -190,19 +210,34 @@ func releasePaymentHold(ctx context.Context, tx pgx.Tx, p authorizedPayment, per
 		Hold: &ledger.HoldAction{Action: action, HoldID: *p.hold, AccountID: accountID, Amount: p.amount, Currency: "RUB"},
 	})
 	if err != nil {
-		return err
+		return "", err
+	}
+	if action == ledger.HoldRelease {
+		var due bool
+		if err := tx.QueryRow(ctx, `SELECT $1::timestamptz <= clock_timestamp()`, deadline).Scan(&due); err != nil {
+			return "", err
+		}
+		if due {
+			return "", errHoldDeadlineCrossed
+		}
 	}
 	if sameDay {
 		tag, err := tx.Exec(ctx, `UPDATE limits.limit_counters SET used_amount=used_amount-$3,updated_at=now()
-   WHERE user_id=$1 AND currency='RUB' AND limit_type='DAILY_OUTGOING' AND period_start=$2 AND used_amount >= $3`, *p.buyer, period, p.amount)
+   WHERE user_id=$1 AND currency='RUB' AND limit_type='DAILY_OUTGOING' AND period_start=$2 AND used_amount >= $3 AND period_start = (clock_timestamp() AT TIME ZONE 'UTC')::date`, *p.buyer, period, p.amount)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if tag.RowsAffected() != 1 {
-			return errors.New("lock-protected daily outgoing counter did not update")
+			var stillToday bool
+			if err := tx.QueryRow(ctx, `SELECT $1::date = (clock_timestamp() AT TIME ZONE 'UTC')::date`, period).Scan(&stillToday); err != nil {
+				return "", err
+			}
+			if stillToday {
+				return "", errors.New("lock-protected daily outgoing counter did not update")
+			}
 		}
 	}
-	return nil
+	return action, nil
 }
 
 func finishPaymentCancellation(ctx context.Context, tx pgx.Tx, p authorizedPayment, reason string) (idempotency.Response, error) {
