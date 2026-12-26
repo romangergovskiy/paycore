@@ -27,6 +27,7 @@ type Endpoints struct {
 	Checkout  payments.GetCheckout
 	Confirm   payments.Confirm
 	Capture   payments.Transition
+	Refund    payments.Refund
 	Cancel    payments.Transition
 }
 
@@ -36,6 +37,7 @@ func Mount(s *httpserver.Server, parser httpserver.AccessParser, sessions httpse
 	s.Handle(payments.CreateEndpoint, e.merchant("payments:create", e.create))
 	s.Handle(payments.GetEndpoint, e.merchant("payments:read", e.get))
 	s.Handle(payments.CaptureEndpoint, e.merchant("payments:capture", transition(e.Capture)))
+	s.Handle(payments.RefundEndpoint, e.merchant("payments:refund", e.refund))
 	s.Handle(payments.CancelEndpoint, e.merchant("payments:cancel", transition(e.Cancel)))
 	s.Handle(payments.CheckoutEndpoint, private(auth(customer(http.HandlerFunc(e.checkout)))))
 	s.Handle(payments.ConfirmEndpoint, private(auth(customer(http.HandlerFunc(e.confirm)))))
@@ -312,4 +314,36 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 		w.Header().Set("Retry-After", strconv.FormatInt(int64(retry.RetryAfter()/time.Second), 10))
 	}
 	httpserver.WriteError(w, r, err)
+}
+
+func (e Endpoints) refund(w http.ResponseWriter, r *http.Request, merchant uuid.UUID) {
+	id, err := paymentID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	key, err := requestKey(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	body, canonical, err := httpserver.DecodeMutationBody[struct {
+		Amount int64  `json:"amount"`
+		Reason string `json:"reason"`
+	}](r.Body, "amount", "reason")
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if body.Amount < 1 || body.Amount > 100000000000000 || len([]rune(body.Reason)) > 255 {
+		writeError(w, r, invalidRequest())
+		return
+	}
+	result, err := e.Refund(r.Context(), payments.RefundCommand{MerchantID: merchant, PaymentID: id, Amount: body.Amount, Reason: body.Reason,
+		Request: idempotency.Request{Scope: idempotency.MerchantScope(merchant), Endpoint: payments.RefundEndpoint, Key: key, Hash: idempotency.Hash(payments.RefundEndpoint, []string{id.String()}, canonical)}})
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeResult(w, r, result)
 }

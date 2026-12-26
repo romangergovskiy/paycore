@@ -141,6 +141,7 @@ func Run(ctx context.Context, environ []string, logOut io.Writer) error {
 				Get:       postgres.NewPaymentReader(pool),
 				Checkout:  postgres.NewCheckoutReader(pool),
 				Confirm:   postgres.NewPaymentConfirmer(pool, cfg.Checkout.HoldTTL),
+				Refund:    postgres.NewPaymentRefunder(pool),
 				Capture:   postgres.NewPaymentCapturer(pool),
 				Cancel:    postgres.NewPaymentCanceller(pool),
 			})

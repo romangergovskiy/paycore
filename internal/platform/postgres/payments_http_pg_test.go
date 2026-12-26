@@ -75,7 +75,7 @@ func TestPaymentsHTTPPostgres(t *testing.T) {
 	}
 	key := issue(shopOwner, shop, "full", "payments:create", "payments:read", "payments:capture", "payments:cancel")
 	readOnly := issue(shopOwner, shop, "read", "payments:read")
-	foreignKey := issue(otherOwner, otherShop, "foreign", "payments:read", "payments:capture", "payments:cancel")
+	foreignKey := issue(otherOwner, otherShop, "foreign", "payments:read", "payments:capture", "payments:cancel", "payments:refund")
 	account := mustOpen(t, ctx, NewAccountUoW(app), buyer.User.ID, "PC-HTTP-CHECKOUT")
 	topupOpened(t, ctx, app, account, 20000)
 	request := func(method, path, bearer, idem, checkout, body string) *httptest.ResponseRecorder {
@@ -182,6 +182,21 @@ func TestPaymentsHTTPPostgres(t *testing.T) {
 	check(request("POST", paymentPath+"/capture", key.Secret, "cap", "", ""), 200, "")
 	assertLedgerInvariants(t, ctx, app)
 	check(request("POST", paymentPath+"/cancel", key.Secret, "cancel-after-capture", "", ""), 409, "INVALID_STATE")
+	refundKey := issue(shopOwner, shop, "refund-key", "payments:refund")
+	refundPath := paymentPath + "/refunds"
+	check(request("POST", refundPath, foreignKey.Secret, "foreign-refund", "", `{"amount":1}`), 404, "PAYMENT_NOT_FOUND")
+	check(request("POST", refundPath, refundKey.Secret, "refund-zero", "", `{"amount":0}`), 400, "INVALID_REQUEST")
+	check(request("POST", refundPath, refundKey.Secret, "refund-extra", "", `{"amount":1,"extra":true}`), 400, "INVALID_REQUEST")
+	check(request("POST", refundPath, key.Secret, "refund-denied", "", `{"amount":1}`), 403, "FORBIDDEN")
+	check(request("POST", refundPath, refundKey.Secret, "refund-part", "", `{"amount":1}`), 201, "")
+	refundReplay := request("POST", refundPath, refundKey.Secret, "refund-part", "", `{ "amount": 1 }`)
+	check(refundReplay, 201, "")
+	if refundReplay.Header().Get("Idempotent-Replayed") != "true" {
+		t.Fatal("refund did not replay")
+	}
+	check(request("POST", refundPath, refundKey.Secret, "refund-part", "", `{"amount":2}`), 409, "IDEMPOTENCY_KEY_REUSED")
+	check(request("POST", refundPath, refundKey.Secret, "refund-excess", "", `{"amount":100000000000000}`), 422, "REFUND_EXCEEDS_CAPTURED")
+	assertLedgerInvariants(t, ctx, app)
 
 	unfunded := request("POST", createPath, key.Secret, "unfunded", "", `{"amount":20000,"currency":"RUB"}`)
 	check(unfunded, 201, "")

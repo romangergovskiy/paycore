@@ -686,7 +686,7 @@ Payments
 | POST | `/api/v1/payments/{id}/cancel` | TEST-ключ своего магазина, `payments:cancel` |
 | GET | `/api/v1/checkout/{id}` | Активная CUSTOMER-сессия и `X-Checkout-Token` |
 | POST | `/api/v1/checkout/{id}/confirm` | Активная CUSTOMER-сессия, `X-Checkout-Token`, свой счёт |
-| POST | `/api/v1/payments/{id}/refunds` | Отложено до этапа H |
+| POST | `/api/v1/payments/{id}/refunds` | Этап H, TEST API key со scope `payments:refund`, обязательный Idempotency-Key |
 
 
 Merchants

@@ -2,7 +2,7 @@
 
 GitHub-only agents: use **this file** plus [STATE.md](STATE.md) to pick the next **allowed** task. Product detail is in existing ADRs and schema, not a second copy of the spec.
 
-Do not invent stages. Order is A→N. Start C only after Stage B lands and its main-branch checks pass. Keep Q-13b open for refund policy.
+Do not invent stages. Order is A→N. Start C only after Stage B lands and its main-branch checks pass. Q-13b approved for MVP.
 
 Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do not trust a stale “next = A” note from 2026-11-14 audits.
 
@@ -19,7 +19,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | **E** Transfers | **Done** | [PR #55](https://github.com/romangergovskiy/paycore/pull/55) merged and main verified. Synchronous own-account and P2P transfers per [Q-16](../architecture/open-questions.md#q-16). |
 | **F** Merchants + API keys | **Done** | [PR #57](https://github.com/romangergovskiy/paycore/pull/57) merged and main verified. |
 | **G** Checkout / capture / void / expire | **Done** | [PR #61](https://github.com/romangergovskiy/paycore/pull/61) merged and main verified at `77c5f7f20b58408ae2c1246e5318854e85672a98`; [main CI](https://github.com/romangergovskiy/paycore/actions/runs/51578882716) successful. |
-| **H** Refunds | Not started | Q-13b still open. |
+| **H** Refunds | In progress | User approved Q-13b and Stage H. |
 | **I** Payouts | Not started | |
 | **J** `cmd/worker`, webhooks, notify | Not started | Relay contract exists in A; worker is J. |
 | **K** Audit writers + reports + D-31 | Not started | Table itself is **B**, not K. |
@@ -29,9 +29,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-From STATE: **Paused before H — refunds**. `user_allowed_next` is `false` pending user-approved Q-13b per P-07 and P-10. Stage G is complete.
-
-Stage F is complete: merchant onboarding, RUB settlement account, resource-scoped membership, and scoped TEST API key issue/revocation are on `main` per [D-22](../architecture/decisions.md#d-22). Keep Q-13b open for Stage H refunds.
+Stage H refunds is authorized by the user. Q-13b is approved for MVP. No subsequent stage is authorized.
 
 Docs/STATE work is not a product stage.
 
@@ -77,7 +75,7 @@ Out of path: fraud `REVIEW`, real cards/providers, Kafka/Redis/microservices, re
 
 | Q | Blocks | Agent action |
 |---|---|---|
-| Q-13b refund to CLOSED | H | Default in money-flows: `ACCOUNT_NOT_ACTIVE` until user says otherwise |
+| Q-13b refund to CLOSED | resolved | Reject with ACCOUNT_NOT_ACTIVE |
 | Q-20 audit hash chain | Hash computation, not `audit_logs` DDL | Columns may exist; do not compute |
 
 Full text: [../architecture/open-questions.md](../architecture/open-questions.md).

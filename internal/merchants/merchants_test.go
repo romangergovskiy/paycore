@@ -40,7 +40,8 @@ func TestIssueKeyCommandValidate(t *testing.T) {
 	}{
 		{name: "valid", cmd: IssueKeyCommand{UserID: user, MerchantID: merchant, Scopes: []string{"payments:create", "payments:read"}, RequestKey: "key-1", RequestHash: make([]byte, 32)}, want: true},
 		{name: "empty scopes", cmd: IssueKeyCommand{UserID: user, MerchantID: merchant, RequestKey: "key-1", RequestHash: make([]byte, 32)}},
-		{name: "unknown scope", cmd: IssueKeyCommand{UserID: user, MerchantID: merchant, Scopes: []string{"payments:refund"}, RequestKey: "key-1", RequestHash: make([]byte, 32)}},
+		{name: "refund scope", cmd: IssueKeyCommand{UserID: user, MerchantID: merchant, Scopes: []string{"payments:refund"}, RequestKey: "key-1", RequestHash: make([]byte, 32)}, want: true},
+		{name: "unknown scope", cmd: IssueKeyCommand{UserID: user, MerchantID: merchant, Scopes: []string{"payments:unknown"}, RequestKey: "key-1", RequestHash: make([]byte, 32)}},
 		{name: "duplicate scope", cmd: IssueKeyCommand{UserID: user, MerchantID: merchant, Scopes: []string{"payments:create", "payments:create"}, RequestKey: "key-1", RequestHash: make([]byte, 32)}},
 	}
 	for _, tt := range tests {

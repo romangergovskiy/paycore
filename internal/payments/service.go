@@ -10,6 +10,7 @@ import (
 )
 
 const (
+	RefundEndpoint   = "POST /api/v1/payments/{id}/refunds"
 	CreateEndpoint   = "POST /api/v1/payments"
 	GetEndpoint      = "GET /api/v1/payments/{id}"
 	CaptureEndpoint  = "POST /api/v1/payments/{id}/capture"
@@ -42,6 +43,7 @@ type Detail struct {
 	Currency       string    `json:"currency"`
 	Status         string    `json:"status"`
 	Description    string    `json:"description"`
+	RefundedAmount int64     `json:"refunded_amount"`
 	CapturedAmount int64     `json:"captured_amount"`
 	FeeAmount      int64     `json:"fee_amount"`
 	FailureCode    *string   `json:"failure_code,omitempty"`
@@ -64,3 +66,11 @@ type Get func(context.Context, uuid.UUID, uuid.UUID) (Detail, error)
 type GetCheckout func(context.Context, uuid.UUID, string) (Checkout, error)
 type Confirm func(context.Context, ConfirmCommand, string) (idempotency.Result, error)
 type Transition func(context.Context, uuid.UUID, uuid.UUID, string) (idempotency.Result, error)
+
+type RefundCommand struct {
+	MerchantID, PaymentID uuid.UUID
+	Amount                int64
+	Reason                string
+	Request               idempotency.Request
+}
+type Refund func(context.Context, RefundCommand) (idempotency.Result, error)

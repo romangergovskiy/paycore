@@ -346,7 +346,7 @@ func newAccountsHTTPEnv(t *testing.T, ctx context.Context, pool *pgxpool.Pool, c
 		paymentshttp.Mount(srv, signer, read, paymentshttp.Endpoints{
 			Authorize: NewPaymentKeyAuthorizer(pool), Create: NewPaymentCreator(pool, checkout[0].tokens, checkout[0].sessionTTL),
 			Get: NewPaymentReader(pool), Checkout: NewCheckoutReader(pool), Confirm: NewPaymentConfirmer(pool, checkout[0].holdTTL),
-			Capture: NewPaymentCapturer(pool), Cancel: NewPaymentCanceller(pool),
+			Refund: NewPaymentRefunder(pool), Capture: NewPaymentCapturer(pool), Cancel: NewPaymentCanceller(pool),
 		})
 	}
 
