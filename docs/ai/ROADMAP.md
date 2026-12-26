@@ -19,8 +19,8 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 | **E** Transfers | **Done** | [PR #55](https://github.com/romangergovskiy/paycore/pull/55) merged and main verified. Synchronous own-account and P2P transfers per [Q-16](../architecture/open-questions.md#q-16). |
 | **F** Merchants + API keys | **Done** | [PR #57](https://github.com/romangergovskiy/paycore/pull/57) merged and main verified. |
 | **G** Checkout / capture / void / expire | **Done** | [PR #61](https://github.com/romangergovskiy/paycore/pull/61) merged and main verified at `77c5f7f20b58408ae2c1246e5318854e85672a98`; [main CI](https://github.com/romangergovskiy/paycore/actions/runs/51578882716) successful. |
-| **H** Refunds | In progress | User approved Q-13b and Stage H. |
-| **I** Payouts | Not started | |
+| **H** Refunds | **Done** | [PR #63](https://github.com/romangergovskiy/paycore/pull/63) merged and main verified. |
+| **I** Payouts | In progress | Authorized by user after Stage H. D-25 and concurrency §5.6. |
 | **J** `cmd/worker`, webhooks, notify | Not started | Relay contract exists in A; worker is J. |
 | **K** Audit writers + reports + D-31 | Not started | Table itself is **B**, not K. |
 | **L** Remaining HTTP / OpenAPI | Not started | |
@@ -29,7 +29,7 @@ Live facts (SHA, open PRs): [STATE.md](STATE.md). Refresh those from GitHub; do 
 
 ## Next allowed product task
 
-Stage H refunds is authorized by the user. Q-13b is approved for MVP. No subsequent stage is authorized.
+Stage I synchronous payouts are authorized. Stage H is complete. Pause after I.
 
 Docs/STATE work is not a product stage.
 

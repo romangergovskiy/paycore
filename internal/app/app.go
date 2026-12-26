@@ -134,6 +134,7 @@ func Run(ctx context.Context, environ []string, logOut io.Writer) error {
 		merchantshttp.Mount(srv, auth.parser, auth.read,
 			postgres.NewMerchantWriter(pool), postgres.NewMerchantReader(pool),
 			postgres.NewMerchantKeyIssuer(pool), postgres.NewMerchantKeyRevoker(pool))
+		merchantshttp.MountPayout(srv, auth.parser, auth.read, postgres.NewPayoutWriter(pool))
 		if checkoutTokens.ActiveVersion() != 0 {
 			paymentshttp.Mount(srv, auth.parser, auth.read, paymentshttp.Endpoints{
 				Authorize: postgres.NewPaymentKeyAuthorizer(pool),

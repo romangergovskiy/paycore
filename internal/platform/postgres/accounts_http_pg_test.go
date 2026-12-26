@@ -340,6 +340,7 @@ func newAccountsHTTPEnv(t *testing.T, ctx context.Context, pool *pgxpool.Pool, c
 	accountshttp.MountAdminStatus(srv, signer, read, NewAccountStatusWriter(pool))
 	simulatorhttp.Mount(srv, signer, read, NewSimulatorTopupWriter(pool))
 	transfershttp.Mount(srv, signer, read, NewTransferWriter(pool), NewTransferReader(pool))
+	merchantshttp.MountPayout(srv, signer, read, NewPayoutWriter(pool))
 	merchantshttp.Mount(srv, signer, read, NewMerchantWriter(pool), NewMerchantReader(pool),
 		NewMerchantKeyIssuer(pool), NewMerchantKeyRevoker(pool))
 	if len(checkout) > 0 {
