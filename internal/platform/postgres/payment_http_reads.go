@@ -61,9 +61,9 @@ func NewPaymentKeyAuthorizer(db execQueryer) payments.AuthorizeMerchant {
 func NewPaymentReader(db execQueryer) payments.Get {
 	return func(ctx context.Context, merchant, id uuid.UUID) (payments.Detail, error) {
 		var p payments.Detail
-		err := db.QueryRow(ctx, `SELECT id,amount,currency,status,description,captured_amount,fee_amount,
+		err := db.QueryRow(ctx, `SELECT id,amount,currency,status,description,captured_amount,refunded_amount,fee_amount,
    failure_code,cancel_reason,created_at FROM payments.payments WHERE id=$1 AND merchant_id=$2`, id, merchant).
-			Scan(&p.ID, &p.Amount, &p.Currency, &p.Status, &p.Description, &p.CapturedAmount, &p.FeeAmount, &p.FailureCode, &p.CancelReason, &p.CreatedAt)
+			Scan(&p.ID, &p.Amount, &p.Currency, &p.Status, &p.Description, &p.CapturedAmount, &p.RefundedAmount, &p.FeeAmount, &p.FailureCode, &p.CancelReason, &p.CreatedAt)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return payments.Detail{}, apperror.New(apperror.KindNotFound, "PAYMENT_NOT_FOUND", "Payment not found.")
 		}

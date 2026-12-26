@@ -81,6 +81,7 @@ var allowedScopes = map[string]struct{}{
 	"payments:read":    {},
 	"payments:capture": {},
 	"payments:cancel":  {},
+	"payments:refund":  {},
 }
 
 func (c IssueKeyCommand) Validate() error {

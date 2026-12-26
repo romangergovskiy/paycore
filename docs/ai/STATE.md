@@ -6,19 +6,19 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 
 | Field | Value |
 |---|---|
-| `last_confirmed_main_sha` | `77c5f7f20b58408ae2c1246e5318854e85672a98` |
-| `last_confirmed_main_at` | `2026-12-24T11:49:58Z` (PR #61 squash merge) |
-| `current_stage` | G — checkout completed; paused before H |
-| `last_completed_stage` | G — checkout ([PR #61](https://github.com/romangergovskiy/paycore/pull/61) MERGED) |
+| `last_confirmed_main_sha` | `b703d69a8f71b3d2c5964e9780880ad1dbdf0be0` |
+| `last_confirmed_main_at` | 2026-12-24T12:01:41Z (PR #62 merged) |
+| `current_stage` | H — refunds |
+| `last_completed_stage` | G — checkout (PR #61 merged) |
 | `open_prs` | none |
-| `unfinished_work` | None for Stage G. |
-| `blockers` | Q-13b blocks Stage H refunds. |
-| `next_task` | Paused before Stage H awaiting user-approved Q-13b per P-07 and P-10. The recurring worker is Stage J. |
-| `user_allowed_next` | `false` |
-| `status` | `blocked` |
-| `lock` | null |
-| `last_check_date` | `2026-12-24` |
-| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/51578882716 (`headSha` = `77c5f7f20b58408ae2c1246e5318854e85672a98`) |
+| `unfinished_work` | Stage H refunds |
+| `blockers` | none |
+| `next_task` | Stage H only, user approved Q-13b |
+| `user_allowed_next` | true |
+| `status` | in_progress |
+| `lock` | agent_id: sole implementer; branch: feat/stage-h-refunds; pr: null; started_at: 2026-12-24T12:02:00Z; retry_count: 0 |
+| `last_check_date` | 2026-12-24 |
+| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/51580734742 |
 
 ## What is on `main` (code facts)
 

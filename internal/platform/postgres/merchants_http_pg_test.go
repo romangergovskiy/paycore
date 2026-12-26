@@ -151,7 +151,7 @@ func TestMerchantsHTTPPostgres(t *testing.T) {
 	}
 	assertLedgerInvariants(t, ctx, app)
 
-	badScope := request(http.MethodPost, "/api/v1/merchants/api-keys", "bad-scope", fmt.Sprintf(`{"merchant_id":%q,"scopes":["payments:refund"]}`, merchant.ID))
+	badScope := request(http.MethodPost, "/api/v1/merchants/api-keys", "bad-scope", fmt.Sprintf(`{"merchant_id":%q,"scopes":["payments:unknown"]}`, merchant.ID))
 	if badScope.Code != http.StatusBadRequest {
 		t.Fatalf("unsupported API scope = %d %s", badScope.Code, badScope.Body)
 	}
