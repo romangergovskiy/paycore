@@ -108,6 +108,48 @@ func TestPayoutPostgres(t *testing.T) {
 	if e != nil || !replay.Replayed || !bytes.Equal(r.Response.Body, replay.Response.Body) {
 		t.Fatalf("replay: %+v %v", replay, e)
 	}
+	var before int64
+	if e := app.QueryRow(ctx, `SELECT available_amount FROM ledger.account_balances WHERE account_id=$1`, account).Scan(&before); e != nil {
+		t.Fatal(e)
+	}
+	type raceResult struct {
+		r idempotency.Result
+		e error
+	}
+	results := make(chan raceResult, 2)
+	gate := make(chan struct{})
+	same := command("same-key-race", 1)
+	for _, writer := range []merchants.Payout{payout, NewPayoutWriter(peer)} {
+		go func(writer merchants.Payout) {
+			<-gate
+			r, e := writer(ctx, same)
+			results <- raceResult{r, e}
+		}(writer)
+	}
+	close(gate)
+	first, second := <-results, <-results
+	if first.e != nil || second.e != nil || first.r.Response.Status != 201 || second.r.Response.Status != 201 ||
+		first.r.Replayed == second.r.Replayed || !bytes.Equal(first.r.Response.Body, second.r.Response.Body) ||
+		first.r.Response.ResourceID == nil || second.r.Response.ResourceID == nil ||
+		*first.r.Response.ResourceID != *second.r.Response.ResourceID {
+		t.Fatalf("same key race: %+v %+v", first, second)
+	}
+	id := *first.r.Response.ResourceID
+	for _, query := range []string{
+		`SELECT count(*) FROM merchants.payouts WHERE id=$1 AND status='COMPLETED'`,
+		`SELECT count(*) FROM ledger.journal_transactions WHERE reference_id=$1 AND reference_type='PAYOUT'`,
+		`SELECT count(*) FROM platform.outbox_events
+		 WHERE aggregate_type='payout' AND aggregate_id=$1 AND event_type='payout.completed'`,
+	} {
+		var count int
+		if e := app.QueryRow(ctx, query, id).Scan(&count); e != nil || count != 1 {
+			t.Fatalf("race count %d: %v", count, e)
+		}
+	}
+	var after int64
+	if e := app.QueryRow(ctx, `SELECT available_amount FROM ledger.account_balances WHERE account_id=$1`, account).Scan(&after); e != nil || before-after != 1 {
+		t.Fatalf("race balance %d -> %d: %v", before, after, e)
+	}
 	outsider := cmd
 	outsider.UserID = buyer
 	if _, e = payout(ctx, outsider); e == nil {

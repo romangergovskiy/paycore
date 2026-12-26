@@ -10,13 +10,13 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 | `last_confirmed_main_at` | `2026-12-26T11:48:33Z` (PR #63 merged) |
 | `current_stage` | I — payouts |
 | `last_completed_stage` | H — refunds ([PR #63](https://github.com/romangergovskiy/paycore/pull/63) MERGED) |
-| `open_prs` | none |
-| `unfinished_work` | Stage I synchronous MVP payouts |
+| `open_prs` | [#64](https://github.com/romangergovskiy/paycore/pull/64) — synchronous merchant payouts |
+| `unfinished_work` | Stage I implementation is in PR #64. Verify the current head and financial merge approval. |
 | `blockers` | none |
-| `next_task` | Implement Stage I per D-25 and concurrency §5.6. |
+| `next_task` | Complete Stage I review and main CI confirmation. Stage J requires separate authorization. |
 | `user_allowed_next` | `true` for Stage I |
-| `status` | `in_progress` |
-| `lock` | branch=`feat/stage-i-payouts`, retry_count=0, started_at=2026-12-26 |
+| `status` | review |
+| `lock` | branch=`feat/stage-i-payouts`, pr=64, retry_count=0, started_at=2026-12-26 |
 | `last_check_date` | `2026-12-26` |
 | `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/51943362727 |
 
