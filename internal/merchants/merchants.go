@@ -104,3 +104,13 @@ func (c IssueKeyCommand) Validate() error {
 
 type IssueKey func(context.Context, IssueKeyCommand) (APIKey, error)
 type RevokeKey func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID) error
+
+const PayoutEndpoint = "POST /api/v1/merchants/{id}/payouts"
+
+type PayoutCommand struct {
+	UserID, MerchantID uuid.UUID
+	Amount             int64
+	Request            idempotency.Request
+}
+
+type Payout func(context.Context, PayoutCommand) (idempotency.Result, error)

@@ -1199,3 +1199,7 @@ Financial Core & Ledger Design
 После этого остальная инфраструктура будет строиться вокруг уже надёжного ядра.
 
 Следующий шаг — полное проектирование финансовой модели PayCore: Chart of Accounts, схема проводок, движение денег, балансы и все финансовые сценарии с конкретными примерами в рублях. Именно с него я бы начал нашу разработку.
+
+### Stage I — synchronous simulator payouts
+
+`POST /api/v1/merchants/{id}/payouts` accepts a MERCHANT user bearer token with live OWNER membership, an Idempotency-Key, and JSON containing integer minor-unit `amount` and `currency: "RUB"`. The key is merchant-scoped. A successful payout returns 201 and posts MA:2200 to 1100 without fees. Blocked accounts, insufficient merchant funds, and insufficient payout source produce durable 422 responses. Source insufficiency raises an operational log alert. No external bank or scheduling is involved.

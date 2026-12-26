@@ -6,19 +6,19 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 
 | Field | Value |
 |---|---|
-| `last_confirmed_main_sha` | `b703d69a8f71b3d2c5964e9780880ad1dbdf0be0` |
-| `last_confirmed_main_at` | 2026-12-24T12:01:41Z (PR #62 merged) |
-| `current_stage` | H — refunds |
-| `last_completed_stage` | G — checkout (PR #61 merged) |
+| `last_confirmed_main_sha` | `406977452bd4a05fcd7e44e0469666bcc252dd0a` |
+| `last_confirmed_main_at` | `2026-12-26T11:48:33Z` (PR #63 merged) |
+| `current_stage` | I — payouts |
+| `last_completed_stage` | H — refunds ([PR #63](https://github.com/romangergovskiy/paycore/pull/63) MERGED) |
 | `open_prs` | none |
-| `unfinished_work` | Stage H refunds |
+| `unfinished_work` | Stage I synchronous MVP payouts |
 | `blockers` | none |
-| `next_task` | Stage H only, user approved Q-13b |
-| `user_allowed_next` | true |
-| `status` | in_progress |
-| `lock` | agent_id: sole implementer; branch: feat/stage-h-refunds; pr: null; started_at: 2026-12-24T12:02:00Z; retry_count: 0 |
-| `last_check_date` | 2026-12-24 |
-| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/51580734742 |
+| `next_task` | Implement Stage I per D-25 and concurrency §5.6. |
+| `user_allowed_next` | `true` for Stage I |
+| `status` | `in_progress` |
+| `lock` | branch=`feat/stage-i-payouts`, retry_count=0, started_at=2026-12-26 |
+| `last_check_date` | `2026-12-26` |
+| `ci_on_main` | success — https://github.com/romangergovskiy/paycore/actions/runs/51943362727 |
 
 ## What is on `main` (code facts)
 
@@ -33,6 +33,7 @@ Do not fill this file from chat. Re-query `git fetch origin main` and `gh` befor
 - Stage F: atomic merchant onboarding with OWNER membership, MERCHANT app role, RUB settlement account, TEST API-key issue/revocation, resource-scoped membership checks, and transactional outbox events ([PR #57](https://github.com/romangergovskiy/paycore/pull/57)). Main CI: https://github.com/romangergovskiy/paycore/actions/runs/49073694402 (`headSha` = `5be31a5c589bb904526f02dc803b2f66a1170d54`).
 
 - Stage G: checkout payment creation, token replay, buyer confirmation with HOLD_PLACE, full capture, cancellation/void, bounded checkout/hold expiration, and authenticated HTTP ([PR #61](https://github.com/romangergovskiy/paycore/pull/61)). Main CI: https://github.com/romangergovskiy/paycore/actions/runs/51578882716 (`headSha` = `77c5f7f20b58408ae2c1246e5318854e85672a98`).
+- Stage H: full and partial refunds, merchant scope, locked balances, stored failures and Q-13b ([PR #63](https://github.com/romangergovskiy/paycore/pull/63)).
 
 ## How to refresh
 
